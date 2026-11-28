@@ -3,6 +3,7 @@
 
 #include "Framework.h"
 #include "Camera.h"
+#include "Mesh.h"
 
 
 //test ecs declaration
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
 	int client_stuff_return_code = 0;
 	// your program - if the testing framework is integrated in your production code
 
+	
 	if (res == 0)
 	{
 		createWindow();
@@ -67,6 +69,24 @@ void createWindow()
 
 void mainLoop()
 {
+	/**************************************************
+	*
+	*				TEST CUBE MESH STUFF
+	*
+	**************************************************/
+
+	Mesh cube = makeCubeMesh();
+	VkBuffer vertBuffer;
+	VkBuffer indBuffer;
+
+	VkDeviceSize vertBuffSize = sizeof(Vertex) * cube.vertices.size();
+	VkDeviceSize indBuffSize = sizeof(uint32_t) * cube.indices.size();
+
+	/**************************************************
+	*
+	*				END TEST CUBE MESH STUFF
+	*
+	**************************************************/
 
 	Device* device = createDevice({.window = window, .swapchainFormat = Format::bgra8_srgb }).newDevice;
 
