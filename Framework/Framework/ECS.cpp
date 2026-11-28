@@ -105,25 +105,25 @@ std::vector<EntityID> registry::getChildren(EntityID parent) const
 // TODO Search for entities by name
 // TODO implement components, add/remove
 
-void registry::collectionSystem()
-{
+//void registry::collectionSystem()
+//{
 	// Gets all entities with Material component
-	auto q = world.query_builder<Material>();
+//	auto q = world.query_builder<Material>();
 
 	// Runs for each entity with Material component
-	q.each([this](flecs::entity e)	
-	{
+//	q.each([this](flecs::entity e)	
+//	{
 		// All children should have meshes, which should contain positional info, send to Roman
-		std::vector<EntityID> children = getChildren(e);
-		for (int i = 0; i < children.size(); ++i)
-		{
+//		std::vector<EntityID> children = getChildren(e);
+//		for (int i = 0; i < children.size(); ++i)
+//		{
 			// Use ID to find each individual child
 
 			// Use child's MeshInfo component to find position
 
 			// Send all data to Roman for drawing
-		}
-	});
-}
+//		}
+//	});
+//}
 
 // ASSIMP FOR MODEL LOADING

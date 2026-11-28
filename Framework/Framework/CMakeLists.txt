@@ -12,14 +12,29 @@ if (CMAKE_VERSION VERSION_GREATER 3.12)
 endif()
 
 # Flecs dependency
-FetchContent_Declare (Flecs 
+FetchContent_Declare(Flecs 
 GIT_REPOSITORY https://github.com/SanderMertens/flecs.git 
 GIT_TAG v4.2.0
 )
 # Configure Flecs
 FetchContent_MakeAvailable(Flecs)
-
 # Link Flecs
 target_link_libraries(Framework PRIVATE flecs::flecs_static)
+
+# Disable compiler caching for assimp
+set(ASSIMP_BUILD_USE_CCACHE OFF CACHE BOOL "" FORCE)
+# Disable assimps unit tests
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+# Disable assimps installation since were already linking it with fetch contnet
+set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
+# Assimp dependency
+FetchContent_Declare(Assimp
+GIT_REPOSITORY https://github.com/assimp/assimp.git
+GIT_TAG v6.0.6
+)
+# Configure Assimp
+FetchContent_MakeAvailable(Assimp)
+# Link Assimp
+target_link_libraries(Framework PRIVATE assimp)
 
 # TODO: Add tests and install targets if needed.
