@@ -16,8 +16,8 @@
 // Add other components here
 registry::registry()
 {
-	//world.component<MeshInfo>();
-	//world.component<Material>();
+	world.component<MeshInfo>();
+	world.component<Material>();
 }
 
 // Create a new entity and get its ID.
