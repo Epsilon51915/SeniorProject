@@ -7,7 +7,6 @@
 #include <iostream>
 #include <doctest/doctest.h>
 #include "Camera.h"
-#include "ECS.h"
 #include "RenderCoreV2.hpp"
 
 
