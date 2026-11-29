@@ -5,7 +5,7 @@
 include(FetchContent)
 
 # Add source to this project's executable.
-add_executable (Framework "Framework.cpp" "Framework.h" "CommonResources.h" "CommonResources.cpp" "Camera.h" "RenderCoreV2.hpp" "RenderCoreV2.cpp"  "Mesh.cpp")
+add_executable (Framework "Framework.cpp" "Framework.h" "CommonResources.h" "CommonResources.cpp" "Camera.h" "RenderCoreV2.hpp" "RenderCoreV2.cpp" "Mesh.cpp" "ModelLoader.cpp" "ModelLoader.h")
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
   set_property(TARGET Framework PROPERTY CXX_STANDARD 20)
@@ -36,5 +36,15 @@ GIT_TAG v6.0.6
 FetchContent_MakeAvailable(Assimp)
 # Link Assimp
 target_link_libraries(Framework PRIVATE assimp)
+# Copy Assimp DLL to the executable directory
+if(WIN32)
+add_custom_command(TARGET Framework POST_BUILD
+COMMAND ${CMAKE_COMMAND} -E copy_if_different
+"$<TARGET_FILE:assimp>"
+"$<TARGET_FILE_DIR:Framework>"
+VERBATIM
+)
+endif()
 
+configure_file(../Assets/cube.obj assets/cube.obj COPYONLY)
 # TODO: Add tests and install targets if needed.

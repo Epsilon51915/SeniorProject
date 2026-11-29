@@ -4,11 +4,9 @@
 #include "Framework.h"
 #include "Camera.h"
 #include "Mesh.h"
+#include "ModelLoader.h"
 
 
-//test ecs declaration
-void testECS();
-//
 
 using namespace core;
 
@@ -48,7 +46,6 @@ int main(int argc, char** argv) {
 		createWindow();
 	}
 	
-	mainLoop();
 	cleanUp();
 	return res + client_stuff_return_code; // the result from doctest is propagated here as well
 }
@@ -74,14 +71,21 @@ void mainLoop()
 	*				TEST CUBE MESH STUFF
 	*
 	**************************************************/
+	ModelLoader loader;
 
-	Mesh cube = makeCubeMesh();
-	VkBuffer vertBuffer;
-	VkBuffer indBuffer;
+	std::cout << std::filesystem::current_path() << '\n';
+	if (loader.loadModel("assets/cube.obj"))
+	{
+		std::cout << "Model loaded successfully!\n";
+		std::cout << "Meshes: "<< loader.meshes.size() << '\n';
 
-	VkDeviceSize vertBuffSize = sizeof(Vertex) * cube.vertices.size();
-	VkDeviceSize indBuffSize = sizeof(uint32_t) * cube.indices.size();
-
+			for (const Mesh& mesh : loader.meshes)
+			{
+				std::cout << "Vertices: " << mesh.vertices.size() << '\n';
+				std::cout << "Indices: " << mesh.indices.size() << '\n';
+			}
+	}
+	return; // Temp skip vulkan initialization
 	/**************************************************
 	*
 	*				END TEST CUBE MESH STUFF

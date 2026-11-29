@@ -2,14 +2,13 @@
 
 #include <glm/glm.hpp>
 #include <vector>
-#include <csdint>
-
+#include <cstdint>
 
 
 struct Vertex
 {
 	glm::vec3 position; // Stores the coordinates of a vertex
-	glm::vec3 nromal; // Stores the direction the surface faces
+	glm::vec3 normal; // Stores the direction the surface faces
 };
 
 struct Mesh
