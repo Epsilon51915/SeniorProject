@@ -14,6 +14,7 @@
 #include <vulkan/vulkan.h>
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
 #include <iostream>
 #include <string>
@@ -26,6 +27,39 @@
 
 namespace core
 {
+	glm::vec3 cubeVertex[8] =
+	{
+		glm::vec3(-0.5f, -0.5f,  0.5f),
+		glm::vec3(-0.5f,  0.5f,  0.5f),
+		glm::vec3(0.5f,  0.5f,  0.5f),
+		glm::vec3(0.5f, -0.5f,  0.5f),
+
+		glm::vec3(0.5f, -0.5f, -0.5f),
+		glm::vec3(0.5f,  0.5f, -0.5f),
+		glm::vec3(-0.5f,  0.5f, -0.5f),
+		glm::vec3(-0.5f, -0.5f, -0.5f)
+	};
+	uint32_t cubeIndices[36] =
+	{
+		0, 1, 2, 2, 3, 0,   // front
+		3, 2, 5, 5, 4, 3,   // right
+		4, 5, 6, 6, 7, 4,   // back
+		7, 6, 1, 1, 0, 7,   // left
+		1, 6, 5, 5, 2, 1,   // top
+		7, 0, 3, 3, 4, 7    // bottom
+	};
+
+
+	//constexpr uint16_t cubeIndices[] =
+	//{
+	//	0, 1, 2, 2, 3, 0,
+	//	4, 5, 6, 6, 7, 4,
+	//	8, 9, 10, 10, 11, 8,
+	//	12, 13, 14, 14, 15, 12,
+	//	16, 17, 18, 18, 19, 16,
+	//	20, 21, 22, 22, 23, 20,
+	//};
+
 	/// Important enums for program management
 	enum class MemoryType : uint8_t
 	{
@@ -197,6 +231,10 @@ namespace core
 	struct Texture;
 
 	/// Structs to be used without pointers outside of file
+	struct LayoutInfo
+	{
+		VkPipelineLayout layout;
+	};
 	struct Vertex
 	{
 		float x = 0.0f;
@@ -283,6 +321,24 @@ namespace core
 		std::vector<char> code;
 	};
 	struct CommandPool;
+
+	struct Buffer
+	{
+		VkBuffer handle = VK_NULL_HANDLE;
+		VkDeviceMemory memory = VK_NULL_HANDLE;
+		VkDeviceSize bufferSize = 0;
+		VkBufferUsageFlagBits usageFlags = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+
+		// TODO: add destructor
+	};
+
+	template<typename T>
+	struct GpuCpuRange
+	{
+		T* cpu = nullptr;
+		T* gpu = nullptr;
+		uint64_t size = 0; // Bytes, independent of T.
+	};
 
 	struct Candidate;
 
@@ -452,8 +508,11 @@ namespace core
 
 	void matrixMult(glm::mat4& currentMatrix, glm::mat4& mult);
 
-	void bindIndices(CommandBuffer* buffer, uint32_t* indices, Vertex* vertices);
-	void bindIndices3KHR();
+	void bindIndices(CommandBuffer* buffer, const uint16_t* indices, const Cube* vertices, VkDeviceSize& vertSize, VkDeviceSize& indexSize);
+	void setUpCubeBuffers(Device* state); // NOTE: Temp method
+	void createBuffer(Device* device, Buffer buffer, uint64_t size);
+
+	void pushShaderConstants(CommandBuffer* buffer, VkPipelineLayout layout, VkShaderStageFlags flags, uint32_t size, const void* values);
 
 	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags = RenderingFlags::none);
 	void gpuEndRenderPass(CommandBuffer* buffer);
@@ -490,8 +549,10 @@ namespace core
 	void deleteObject(T* data, uint32_t dataSize = 1);
 	void destroyOwnedSwapchain(Device& device) noexcept;
 	void destroyPso(PSO* pso);
+	void destroyBuffers(Device* device);
 	void destroyCommandPool(CommandPool* pool);
 	void destroyTimelineSemaphore(TimelineSemaphore* semaphore);
+	void destroyLayout(LayoutInfo& info);
 	void destroyDevice(Device* device);
 
 }

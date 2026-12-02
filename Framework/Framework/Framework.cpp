@@ -15,48 +15,7 @@ float lastX = 0.0f, lastY = 0.0f;
 bool firstMouse = true;
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 
-constexpr Cube cubeVerts[] =
-{
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
 
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
-
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = -1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-
-		{ .vertices = { .x = -1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 1.0f } },
-		{ .vertices = { .x = 1.0f, .y = -1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 1.0f } },
-		{ .vertices = { .x = 1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 1.0f, .y = 0.0f } },
-		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
-};
-
-constexpr uint16_t cubeIndices[] = 
-{
-	0, 1, 2, 2, 3, 0,
-	4, 5, 6, 6, 7, 4,
-	8, 9, 10, 10, 11, 8,
-	12, 13, 14, 14, 15, 12,
-	16, 17, 18, 18, 19, 16,
-	20, 21, 22, 22, 23, 20,
-};
 
 // Create an entity
 EntityID createEntity() {
@@ -119,6 +78,9 @@ void createWindow()
 	mainLoop();
 }
 
+// A temporary method to set up our buffers for the cube
+
+
 void mainLoop()
 {
 
@@ -147,6 +109,14 @@ void mainLoop()
 	//// create command buffers
 	CommandPool* commandPools[] = { createCommandPool(device), createCommandPool(device) };
 
+	// Create Index and Vert buffer
+	setUpCubeBuffers(device);
+
+	uint64_t frameIndex = 0;
+	const float4x4 view;
+
+	//memcpy();
+
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwPollEvents();
@@ -168,12 +138,21 @@ void mainLoop()
 
 		CommandBuffer* commands = beginCommands(commandPool);
 		const SwapchainFrame frame = acquire(commands); // laptop freezes here
+		if (!frame.renderView)
+			continue;
 
 		gpuBeginRenderPass(commands, {
 			.colors = { { .renderView = frame.renderView, .load = LoadOp::clear } },
 			});
 
+
+		glm::mat4x4 projection;
+
+		// Set the root arguments for the shader
+		const GpuCpuRange<CubeRootArguments> root;
+
 		bindPSO(commands, trianglePSO);
+
 		draw(commands, {}, 3);
 		gpuEndRenderPass(commands);
 		endCommands(commands);
@@ -188,8 +167,9 @@ void mainLoop()
 
 	destroyCommandPool(commandPools[1]);
 	destroyCommandPool(commandPools[0]);
+	destroyBuffers(device);
 	destroyTimelineSemaphore(latestCompletion.semaphore);
-	destroyPso(trianglePSO);
+	destroyPso(trianglePSO);// Breaks here
 
 	destroyDevice(device); // Memory leak
 }

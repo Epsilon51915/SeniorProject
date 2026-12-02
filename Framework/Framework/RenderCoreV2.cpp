@@ -15,6 +15,10 @@ namespace core {
 	constexpr uint32_t formatCount = static_cast<uint32_t>(Format::undefined);
 	constexpr VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
 
+	// Temp buffers
+	Buffer vertexBuffer;
+	Buffer indexBuffer;
+
 	constexpr VkDescriptorSetAndBindingMappingEXT rootMapping{
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_AND_BINDING_MAPPING_EXT,
 		.bindingCount = 1,
@@ -947,7 +951,7 @@ namespace core {
 		vkCmdSetStencilReference(commands->commandBuffer, VK_STENCIL_FACE_BACK_BIT, state.back.reference);
 	}
 
-	void bindIndices(CommandBuffer* buffer, uint32_t* indices, Vertex* vertices)
+	void bindIndices(CommandBuffer* buffer, const uint16_t* indices, const Cube* vertices, VkDeviceSize& vertSize, VkDeviceSize& indexSize)
 	{
 		// Since unfortunately VkBindIndexBuffer3KHR doesn't work on my system, we have to use traditional index buffers
 
@@ -966,6 +970,9 @@ namespace core {
 			.size = sizeof(indices), // TODO: wont work fix later
 			.usage = VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
 		};
+
+		// map the memory of the buffers
+
 		VkResult error;
 		error = vkCreateBuffer(buffer->state->device, &vertBufferCreateInfo, nullptr, &vertexBuffer);
 		if (error != VK_SUCCESS)
@@ -987,6 +994,93 @@ namespace core {
 		vkDestroyBuffer(buffer->state->device, vertexBuffer, nullptr);
 		vkDestroyBuffer(buffer->state->device, indexBuffer, nullptr);
 		//vkFreeMemory(buffer->state->device, vertexBuffer, nullptr);
+	}
+
+	void setUpCubeBuffers(Device* state)
+	{
+		// Set the flags
+		vertexBuffer.usageFlags = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+		indexBuffer.usageFlags = VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+
+		// Create buffers
+		createBuffer(state, vertexBuffer, sizeof(cubeVertex));
+		createBuffer(state, indexBuffer, sizeof(cubeVertex));
+
+		// Map the memory of the buffers to Vulkan
+		glm::vec3* vertexBufferMemory;
+
+		uint32_t* indexBufferMemory;
+		vkMapMemory(state->device, indexBuffer.memory, 0, sizeof(cubeIndices), 0, (void**)&indexBufferMemory);
+		memcpy(indexBufferMemory, cubeIndices, sizeof(cubeIndices));
+
+		VkMappedMemoryRange range[2] = {};
+		range[0].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+		range[0].memory = vertexBuffer.memory;
+		range[0].size = VK_WHOLE_SIZE;
+		range[1].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+		range[1].memory = indexBuffer.memory;
+		range[1].size = VK_WHOLE_SIZE;
+
+		vkFlushMappedMemoryRanges(state->device, 2, range);
+		vkUnmapMemory(state->device, vertexBuffer.memory);
+		vkUnmapMemory(state->device, indexBuffer.memory);
+	}
+
+	uint32_t findMemoryType(Device* device,  VkMemoryPropertyFlags properties, uint32_t filter)
+	{
+		VkPhysicalDeviceMemoryProperties tempProps;
+		vkGetPhysicalDeviceMemoryProperties(device->physicalDevice, &tempProps);
+
+		for (uint32_t index = 0; index < tempProps.memoryTypeCount; index++)
+		{
+			if (tempProps.memoryTypes[index].propertyFlags & properties && filter & (1 << index))
+			{
+				return index;
+			}
+		}
+		return 0xFFFFFFFF;
+	}
+
+	void createBuffer(Device* device, Buffer buffer, uint64_t size)
+	{
+		VkBufferCreateInfo bufferCreateInfo =
+		{
+			.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+			.size = size,
+			.usage = buffer.usageFlags,
+			.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+		};
+		vkCreateBuffer(device->device, &bufferCreateInfo, nullptr, &buffer.handle);
+
+		VkMemoryRequirements bufferMemRequirements;
+		vkGetBufferMemoryRequirements(device->device, buffer.handle, &bufferMemRequirements);
+
+		VkMemoryAllocateInfo bufferAllocInfo =
+		{
+			.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+			.allocationSize = bufferMemRequirements.size,
+			.memoryTypeIndex = findMemoryType(device, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, bufferMemRequirements.memoryTypeBits),
+		};
+		vkAllocateMemory(device->device, &bufferAllocInfo, nullptr, &buffer.memory);
+
+		vkBindBufferMemory(device->device, buffer.handle, buffer.memory, 0);
+		buffer.bufferSize = bufferMemRequirements.size;
+	}
+
+	void pushShaderConstants(CommandBuffer* buffer, VkPipelineLayout layout, VkShaderStageFlags flags, uint32_t size, const void* values)
+	{
+		VkPushConstantsInfo info
+		{
+			.sType = VK_STRUCTURE_TYPE_PUSH_CONSTANTS_INFO,
+			.pNext = nullptr,
+			.layout = layout,
+			.stageFlags = flags,
+			.offset = 0,
+			.size = size,
+			.pValues = values
+		};
+
+		vkCmdPushConstants2(buffer->commandBuffer, &info);
 	}
 
 	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags)
@@ -2418,7 +2512,7 @@ namespace core {
 		return module;
 	}
 	PSO* createRasterBareMin(Device* device, const ShaderStage& vertStage, const ShaderStage& fragStage, std::vector<ColorTargetDesc> colorTargets, Format depthFormat, Format stencilFormat,
-		const RasterizationState& rastState, bool mesh, const ShaderStage& task = {})
+		const RasterizationState& rastState, bool mesh, const ShaderStage& task = {}, LayoutInfo& externalInfo)
 	{
 		const VkShaderModuleCreateInfo taskInfo
 		{
@@ -2563,8 +2657,9 @@ namespace core {
 			.pPushConstantRanges = nullptr,
 		};
 
-		VkPipelineLayout layout; 
+		VkPipelineLayout layout;
 		vkCreatePipelineLayout(device->device, &layoutInfo, nullptr, &layout);
+		externalInfo.layout = layout;
 
 		// NOTE: we skip creating a vkFlagsInfo struct as we dont have any flags
 		const VkGraphicsPipelineCreateInfo psoInfo{
@@ -2596,7 +2691,7 @@ namespace core {
 
 		vkDestroyShaderModule(device->device, vertModule, nullptr);
 		vkDestroyShaderModule(device->device, fragModule, nullptr);
-		vkDestroyPipelineLayout(device->device, layout, nullptr);
+		//vkDestroyPipelineLayout(device->device, layout, nullptr);
 
 		return result;
 	}
@@ -2648,6 +2743,12 @@ namespace core {
 	void destroyPso(PSO* pso)
 	{
 		delete pso;
+	}
+
+	void destroyBuffers(Device* device)
+	{
+		vkDestroyBuffer(device->device,vertexBuffer.handle, nullptr);
+		vkDestroyBuffer(device->device, indexBuffer.handle, nullptr);
 	}
 
 	void destroyCommandPool(CommandPool* pool)

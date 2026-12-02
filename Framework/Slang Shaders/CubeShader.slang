@@ -3,6 +3,14 @@ struct VertexOutput {
     float4 sv_position : SV_Position;
 };
 
+struct UniformBuffer
+{
+    float4x4 model;
+    float4x4 view;
+    float4x4 proj;
+}
+ConstantBuffer<UniformBuffer> ubo;
+
 [shader("vertex")]
 VertexOutput vertMain(uint vid : SV_VertexID) {
     VertexOutput output;
