@@ -24,9 +24,12 @@
 #include <fstream>
 #include <stddef.h>
 #include <stdio.h>
+#include <array>
 
 namespace core
 {
+	typedef unsigned char byte;
+
 	glm::vec3 cubeVertex[8] =
 	{
 		glm::vec3(-0.5f, -0.5f,  0.5f),
@@ -224,6 +227,7 @@ namespace core
 	struct RenderView;
 	struct Queue;
 	struct CustomShaderStage;
+	struct GpuHeapOwner;
 
 	struct CommandBuffer;
 	struct CommandPool;
@@ -338,6 +342,12 @@ namespace core
 		T* cpu = nullptr;
 		T* gpu = nullptr;
 		uint64_t size = 0; // Bytes, independent of T.
+	};
+
+	struct GpuHeap
+	{
+		GpuCpuRange<byte> range{};
+		const GpuHeapOwner* owner = nullptr;
 	};
 
 	struct Candidate;

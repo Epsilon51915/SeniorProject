@@ -19,6 +19,6 @@
     "\\out\\build",
     "\\Slang Shaders"
   ],
-  "SelectedNode": "\\Slang Shaders\\CubeShader.slang",
+  "SelectedNode": "\\Framework\\BufferAddressMap.hpp",
   "PreviewInSolutionExplorer": false
 }

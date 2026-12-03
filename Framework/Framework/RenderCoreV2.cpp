@@ -1,4 +1,5 @@
 #include "RenderCoreV2.hpp"
+#include "BufferAddressMap.hpp"
 
 
 namespace core {
@@ -18,6 +19,12 @@ namespace core {
 	// Temp buffers
 	Buffer vertexBuffer;
 	Buffer indexBuffer;
+
+	// Temporary *shudders* bindings in our noapi
+	// This is only here because my laptop cant use the functions to push information bindlessly
+	// And we need that cube
+	std::array<VkVertexInputBindingDescription, 1> bindingDesc{};
+	std::array<VkVertexInputAttributeDescription, 1> vertexAttribDesc{};
 
 	constexpr VkDescriptorSetAndBindingMappingEXT rootMapping{
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_AND_BINDING_MAPPING_EXT,
@@ -240,6 +247,21 @@ namespace core {
 		bool indirectMeshDraw = false;
 	};
 
+	struct BackingBuffer
+	{
+		VkBuffer buffer = VK_NULL_HANDLE;
+		VkDeviceMemory memory = VK_NULL_HANDLE;
+		void* mapped = nullptr;
+		VkDeviceAddress address = 0;
+	};
+
+	struct GpuHeapOwner
+	{
+		Device* device = nullptr;
+		BackingBuffer backing;
+		BufferRecord* record = nullptr;
+	};
+
 	// Definition of forward declared structs
 	struct Device
 	{
@@ -253,6 +275,7 @@ namespace core {
 		Queue*	queueArray				= nullptr;
 		DeviceFunctions functions;
 		DeviceSpecs specs;
+		BufferAddressMap* bufferMap		= nullptr;
 
 		// Device Information/Properties
 		// TODO: research on whether to use VkPhysicalDeviceMemoryProperties or VkPhysicalDeviceMemoryProperties2
