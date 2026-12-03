@@ -344,6 +344,12 @@ namespace core
 		uint64_t size = 0; // Bytes, independent of T.
 	};
 
+	struct GpuRange
+	{
+		void* gpu = nullptr;
+		uint64_t size = 0;
+	};
+
 	struct GpuHeap
 	{
 		GpuCpuRange<byte> range{};

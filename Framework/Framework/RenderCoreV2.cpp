@@ -431,7 +431,7 @@ namespace core {
 			free(queueArray[index].waitSubmitInfos);
 		}
 		delete[] queueArray;
-		//delete buffer_map;
+		delete bufferMap;
 		free(swapchainDeleteQueue.entries);
 		for (uint32_t index = 0; index < presentContextCount; ++index)
 		{
@@ -1017,6 +1017,17 @@ namespace core {
 		vkDestroyBuffer(buffer->state->device, vertexBuffer, nullptr);
 		vkDestroyBuffer(buffer->state->device, indexBuffer, nullptr);
 		//vkFreeMemory(buffer->state->device, vertexBuffer, nullptr);
+	}
+
+	void bindIndicesBindless(CommandBuffer* commands, GpuRange indices, VkIndexType type)
+	{
+		if (commands->state->bufferMap)
+		{
+			uint64_t offset;
+			const VkBuffer buffer = reinterpret_cast<VkBuffer>(commands->state->bufferMap->resolve(indices, &offset));
+			vkCmdBindIndexBuffer2(commands->commandBuffer, buffer, offset, indices.size, type);
+		}
+		// TODO: add vkCmdBindIndexBuffer3 here
 	}
 
 	void setUpCubeBuffers(Device* state)
@@ -2030,7 +2041,6 @@ namespace core {
 			device->functions.writeResourceDescriptors = loadDeviceProc<PFN_vkWriteResourceDescriptorsEXT>(device->device, "vkWriteResourceDescriptorsEXT");
 			device->functions.cmdBindSamplerHeap = loadDeviceProc<PFN_vkCmdBindSamplerHeapEXT>(device->device, "vkCmdBindSamplerHeapEXT");
 			device->functions.cmdBindTextureHeap = loadDeviceProc<PFN_vkCmdBindResourceHeapEXT>(device->device, "vkCmdBindResourceHeapEXT");
-			device->functions.cmdPushData = loadDeviceProc<PFN_vkCmdPushDataEXT>(device->device, "vkCmdPushDataEXT");
 			device->functions.cmdDrawMeshTasks = loadDeviceProc<PFN_vkCmdDrawMeshTasksEXT>(device->device, "vkCmdDrawMeshTasksEXT");
 			if (!device->functions.writeSamplerDescriptors || !device->functions.writeResourceDescriptors ||
 				!device->functions.cmdBindSamplerHeap || !device->functions.cmdBindTextureHeap ||
@@ -2060,10 +2070,15 @@ namespace core {
 				device->functions.cmdDrawMeshTasksIndirectBuffer = loadDeviceProc<PFN_vkCmdDrawMeshTasksIndirectEXT>(device->device, "vkCmdDrawMeshTasksIndirectEXT");
 				if (!device->functions.cmdDrawMeshTasksIndirectBuffer)
 					throw std::runtime_error("Failure to get addressCommands device functions despite address commands supposdely being supported!");
-				//device->bufferMap = new detail::BufferAddressMap{}; TODO: Get bufferMap variable
+				device->bufferMap = new BufferAddressMap{}; //TODO: Get bufferMap variable
 			}
 		}
 
+		device->functions.cmdPushData = loadDeviceProc<PFN_vkCmdPushDataEXT>(device->device, "vkCmdPushDataEXT"); // We need this for root pointer
+		if (!device->functions.cmdPushData)
+		{
+			throw std::runtime_error("cmdPushData not supported");
+		}
 		const VkSemaphoreTypeCreateInfo typeInfo{
 			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
 			.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE,
