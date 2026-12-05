@@ -19,6 +19,6 @@
     "\\out\\build",
     "\\Slang Shaders"
   ],
-  "SelectedNode": "\\Framework\\BufferAddressMap.hpp",
+  "SelectedNode": "\\Framework\\ECS.h",
   "PreviewInSolutionExplorer": false
 }

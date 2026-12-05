@@ -77,6 +77,17 @@ namespace core {
 		VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT |
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 
+	constexpr VkAddressCommandFlagsKHR address_flags =
+		VK_ADDRESS_COMMAND_FULLY_BOUND_BIT_KHR;
+
+	bool isUsableMemoryType(const VkPhysicalDeviceMemoryProperties& properties, uint32_t index)
+	{
+		const VkMemoryType& type = properties.memoryTypes[index];
+		if ((type.propertyFlags & forbiddenMemoryProperties) != 0)
+			return false;
+		return (properties.memoryHeaps[type.heapIndex].flags & VK_MEMORY_HEAP_TILE_MEMORY_BIT_QCOM) == 0;
+	}
+
 	struct DeviceFunctions
 	{
 		PFN_vkWriteSamplerDescriptorsEXT writeSamplerDescriptors = nullptr;
@@ -295,7 +306,7 @@ namespace core {
 		// Device Information/Properties
 		// TODO: research on whether to use VkPhysicalDeviceMemoryProperties or VkPhysicalDeviceMemoryProperties2
 		VkPhysicalDeviceProperties2 deviceProperties{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2 };
-		VkPhysicalDeviceMemoryProperties2 deviceMemProps{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 };
+		VkPhysicalDeviceMemoryProperties deviceMemProps{};
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT deviceHeapProps{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT };
 		bool foundSwapMaintenance = false;
 		bool bareMinMode		  = false; // if device lacks most features for noapi, toggle this
@@ -331,23 +342,23 @@ namespace core {
 
 		// Device methods
 		uint32_t findMemoryType(uint32_t bits, VkMemoryPropertyFlags required, VkMemoryPropertyFlags preferred, VkDeviceSize minimum_heap_size,
-			uint32_t& output, VkMemoryPropertyFlags avoided = 0)
+			uint32_t& output, VkMemoryPropertyFlags avoided = 0) const noexcept
 		{
 			bool has_best = false;
 			bool best_is_avoided = false;
 			uint32_t best = 0;
 			uint32_t best_score = 0;
 			VkDeviceSize best_heap_size = 0;
-			for (uint32_t i = 0; i < memory_properties.memoryTypeCount; ++i)
+			for (uint32_t i = 0; i < deviceMemProps.memoryTypeCount; ++i)
 			{
 				if ((bits & (1u << i)) == 0)
 					continue;
-				const VkMemoryPropertyFlags flags = memory_properties.memoryTypes[i].propertyFlags;
+				const VkMemoryPropertyFlags flags = deviceMemProps.memoryTypes[i].propertyFlags;
 				if ((flags & required) != required)
 					continue;
-				if (!is_usable_memory_type(memory_properties, i))
+				if (!isUsableMemoryType(deviceMemProps, i))
 					continue;
-				const VkMemoryHeap& heap = memory_properties.memoryHeaps[memory_properties.memoryTypes[i].heapIndex];
+				const VkMemoryHeap& heap = deviceMemProps.memoryHeaps[deviceMemProps.memoryTypes[i].heapIndex];
 				if (heap.size < minimum_heap_size)
 				{
 					continue;
@@ -371,7 +382,7 @@ namespace core {
 			return true;
 		}
 		
-		bool create_backing_buffer(BackingBuffer& output, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags required,
+		bool createBackingBuffer(BackingBuffer& output, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags required,
 			VkMemoryPropertyFlags preferred, VkMemoryPropertyFlags avoided = 0) const noexcept
 		{
 			output = {};
@@ -423,7 +434,7 @@ namespace core {
 				vkDestroyBuffer(device, result.buffer, nullptr);
 				return false;
 			}
-			if (error_from_vk(vkBindBufferMemory(device, result.buffer, result.memory, 0), "vkBindBufferMemory", requirements.size) != Error::none)
+			if (vkBindBufferMemory(device, result.buffer, result.memory, 0) != VK_SUCCESS)
 			{
 				vkDestroyBuffer(device, result.buffer, nullptr);
 				vkFreeMemory(device, result.memory, nullptr);
@@ -432,7 +443,7 @@ namespace core {
 
 			if ((required & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0)
 			{
-				if (error_from_vk(vkMapMemory(device, result.memory, 0, VK_WHOLE_SIZE, 0, &result.mapped), "vkMapMemory", requirements.size) != Error::none)
+				if (vkMapMemory(device, result.memory, 0, VK_WHOLE_SIZE, 0, &result.mapped) != VK_SUCCESS)
 				{
 					vkDestroyBuffer(device, result.buffer, nullptr);
 					vkFreeMemory(device, result.memory, nullptr);
@@ -521,7 +532,7 @@ namespace core {
 		VkPhysicalDeviceDescriptorHeapPropertiesEXT heapProperties{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_HEAP_PROPERTIES_EXT };
 		VkPhysicalDeviceVulkan12Properties vulkan12Properties{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES };
 		VkPhysicalDeviceProperties2 properties{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2 }; // NOTE: in the orignial noapi this uses prop1 instead of prop2
-		VkPhysicalDeviceMemoryProperties2 memoryProperties{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 }; // Same here
+		VkPhysicalDeviceMemoryProperties memoryProperties{};
 
 		std::vector<const char*> enabledExtensions;
 	};
@@ -671,15 +682,16 @@ namespace core {
 
 	/*
 	*	When Present is pending my laptop freezes.
+	*	TODO: Fix this if statement here
 	*/
 	void Device::waitPresentContext(PresentContext& context) noexcept
 	{
 		if (!context.presentPending)
 			return;
-		//if (vkWaitForFences(device, 1, &context.presented, VK_TRUE, ~uint64_t{ 0 }) != VK_SUCCESS)
-		//{
-		//	return;
-		//}
+		if (vkWaitForFences(device, 1, &context.presented, VK_TRUE, ~uint64_t{ 0 }) != VK_SUCCESS)
+		{
+			return;
+		}
 		context.presentPending = false;
 		finishPresentContext(context);
 	}
@@ -1198,31 +1210,31 @@ namespace core {
 
 
 
-	void createBuffer(Device* device, Buffer buffer, uint64_t size)
-	{
-		VkBufferCreateInfo bufferCreateInfo =
-		{
-			.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-			.size = size,
-			.usage = buffer.usageFlags,
-			.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-		};
-		vkCreateBuffer(device->device, &bufferCreateInfo, nullptr, &buffer.handle);
+	//void createBuffer(Device* device, Buffer buffer, uint64_t size)
+	//{
+	//	VkBufferCreateInfo bufferCreateInfo =
+	//	{
+	//		.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+	//		.size = size,
+	//		.usage = buffer.usageFlags,
+	//		.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+	//	};
+	//	vkCreateBuffer(device->device, &bufferCreateInfo, nullptr, &buffer.handle);
 
-		VkMemoryRequirements bufferMemRequirements;
-		vkGetBufferMemoryRequirements(device->device, buffer.handle, &bufferMemRequirements);
+	//	VkMemoryRequirements bufferMemRequirements;
+	//	vkGetBufferMemoryRequirements(device->device, buffer.handle, &bufferMemRequirements);
 
-		VkMemoryAllocateInfo bufferAllocInfo =
-		{
-			.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-			.allocationSize = bufferMemRequirements.size,
-			.memoryTypeIndex = findMemoryType(device, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, bufferMemRequirements.memoryTypeBits),
-		};
-		vkAllocateMemory(device->device, &bufferAllocInfo, nullptr, &buffer.memory);
+	//	VkMemoryAllocateInfo bufferAllocInfo =
+	//	{
+	//		.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+	//		.allocationSize = bufferMemRequirements.size,
+	//		.memoryTypeIndex = findMemoryType(device, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, bufferMemRequirements.memoryTypeBits),
+	//	};
+	//	vkAllocateMemory(device->device, &bufferAllocInfo, nullptr, &buffer.memory);
 
-		vkBindBufferMemory(device->device, buffer.handle, buffer.memory, 0);
-		buffer.bufferSize = bufferMemRequirements.size;
-	}
+	//	vkBindBufferMemory(device->device, buffer.handle, buffer.memory, 0);
+	//	buffer.bufferSize = bufferMemRequirements.size;
+	//}
 
 	void pushShaderConstants(CommandBuffer* buffer, VkPipelineLayout layout, VkShaderStageFlags flags, uint32_t size, const void* values)
 	{
@@ -1663,7 +1675,7 @@ namespace core {
 		result.properties.properties = properties2.properties;
 		result.heapProperties.pNext = nullptr;
 		result.vulkan12Properties.pNext = nullptr;
-		vkGetPhysicalDeviceMemoryProperties2(device, &result.memoryProperties);
+		vkGetPhysicalDeviceMemoryProperties(device, &result.memoryProperties);
 		// TODO: add check for cpu visibile memory here
 
 		// Check if we have the desired features
@@ -2534,8 +2546,8 @@ namespace core {
 	{
 		if (!heap.owner) return;
 		//assert(heap.owner->state);
-		if (heap.owner->record) heap.owner->state->buffer_map->remove(heap.owner->record);
-		const VkDevice device = heap.owner->state->device;
+		if (heap.owner->record) heap.owner->device->bufferMap->remove(heap.owner->record);
+		const VkDevice device = heap.owner->device->device;
 		const BackingBuffer& backing = heap.owner->backing;
 		if (backing.mapped) vkUnmapMemory(device, backing.memory);
 		vkDestroyBuffer(device, backing.buffer, nullptr);

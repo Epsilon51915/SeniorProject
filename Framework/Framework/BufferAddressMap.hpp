@@ -66,6 +66,15 @@ namespace core
 #endif
 	}
 
+	inline uint32_t popcount(uint32_t value) noexcept
+	{
+		// Keep the core library usable on x86-64 CPUs without POPCNT.
+		value -= (value >> 1) & 0x55555555u;
+		value = (value & 0x33333333u) + ((value >> 2) & 0x33333333u);
+		value = (value + (value >> 4)) & 0x0f0f0f0fu;
+		return (value * 0x01010101u) >> 24;
+	}
+
 	struct BufferRecord
 	{
 		uint64_t base = 0;
@@ -151,6 +160,18 @@ namespace core
 			bufferAtomicStore(&indices[index], slot);
 			bufferAtomicStore(&sequence, previous + 2, true);
 			return &records[slot];
+		}
+		void remove(BufferRecord* record) noexcept
+		{
+			const uint64_t previous = beginUpdate();
+			const uint64_t size = bufferAtomicLoad(&count);
+			uint64_t index = 0;
+			while (index < size && &records[bufferAtomicLoad(&indices[index])] != record) ++index;
+			assert(index < size);
+			for (; index + 1 < size; ++index) bufferAtomicStore(&indices[index], bufferAtomicLoad(&indices[index + 1]));
+			bufferAtomicStore(&count, size - 1);
+			occupied &= ~(uint64_t{ 1 } << (record - records));
+			bufferAtomicStore(&sequence, previous + 2, true);
 		}
 	};
 }

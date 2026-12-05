@@ -111,7 +111,7 @@ void mainLoop()
 
 	// GPU Resources
 	GpuHeap dataHeap = createGpuHeap();
-	BumpAllocator dataAllocator()
+	BumpAllocator dataAllocator();
 
 	uint64_t frameIndex = 0;
 	const float4x4 view;
