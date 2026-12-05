@@ -109,8 +109,9 @@ void mainLoop()
 	//// create command buffers
 	CommandPool* commandPools[] = { createCommandPool(device), createCommandPool(device) };
 
-	// Create Index and Vert buffer
-	setUpCubeBuffers(device);
+	// GPU Resources
+	GpuHeap dataHeap = createGpuHeap();
+	BumpAllocator dataAllocator()
 
 	uint64_t frameIndex = 0;
 	const float4x4 view;

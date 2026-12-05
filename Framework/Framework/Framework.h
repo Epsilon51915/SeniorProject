@@ -10,7 +10,7 @@
 #include "ECS.h"
 #include "RenderCoreV2.hpp"
 #include "RootPointer.h"
-
+#include "BumpAlloc.hpp"
 
 
 // Basic methods for GLFW window creation
@@ -60,3 +60,6 @@ struct UniformBufferObject
 };
 
 GLFWwindow* window;
+
+float pi = 3.14159265358979323846f;
+constexpr uint64_t data_heap_size = 1024 * 1024;

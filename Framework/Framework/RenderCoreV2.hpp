@@ -552,6 +552,11 @@ namespace core
 	void waitTimeline(TimelinePoint point);
 	void waitIdle(Device* device);
 
+	// Heap Methods
+
+	[[nodiscard]] GpuHeap createGpuHeap(Device* device, uint64_t byteCount, MemoryType memory = MemoryType::cpu_visible) noexcept;
+	void destroyGpuHeap(const GpuHeap& heap) noexcept;
+
 	/// Shader methods
 	// Refer to orignial render core for my little theory on this
 	// Take an array of the container and dynamically create a new pipeline

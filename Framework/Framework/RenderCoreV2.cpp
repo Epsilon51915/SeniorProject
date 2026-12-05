@@ -61,6 +61,21 @@ namespace core {
 		VK_KHR_SWAPCHAIN_EXTENSION_NAME
 	};
 
+	constexpr VkMemoryPropertyFlags cpuVisibleMemoryProperties =
+		VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+		VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+
+	constexpr VkMemoryPropertyFlags forbiddenMemoryProperties =
+		VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT |
+		VK_MEMORY_PROPERTY_PROTECTED_BIT |
+		VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD |
+		VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD;
+
+	constexpr VkBufferUsageFlags universalBufferUsage =
+		VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT |
+		VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT |
+		VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 
 	struct DeviceFunctions
 	{
@@ -315,6 +330,127 @@ namespace core {
 		uint64_t maxTimelineValueDifference		 = 0;
 
 		// Device methods
+		uint32_t findMemoryType(uint32_t bits, VkMemoryPropertyFlags required, VkMemoryPropertyFlags preferred, VkDeviceSize minimum_heap_size,
+			uint32_t& output, VkMemoryPropertyFlags avoided = 0)
+		{
+			bool has_best = false;
+			bool best_is_avoided = false;
+			uint32_t best = 0;
+			uint32_t best_score = 0;
+			VkDeviceSize best_heap_size = 0;
+			for (uint32_t i = 0; i < memory_properties.memoryTypeCount; ++i)
+			{
+				if ((bits & (1u << i)) == 0)
+					continue;
+				const VkMemoryPropertyFlags flags = memory_properties.memoryTypes[i].propertyFlags;
+				if ((flags & required) != required)
+					continue;
+				if (!is_usable_memory_type(memory_properties, i))
+					continue;
+				const VkMemoryHeap& heap = memory_properties.memoryHeaps[memory_properties.memoryTypes[i].heapIndex];
+				if (heap.size < minimum_heap_size)
+				{
+					continue;
+				}
+				const bool is_avoided = (flags & avoided) != 0;
+				const uint32_t score = static_cast<uint32_t>(popcount(flags & preferred));
+				if (!has_best || (best_is_avoided && !is_avoided) ||
+					(best_is_avoided == is_avoided &&
+						(score > best_score || (score == best_score && heap.size > best_heap_size))))
+				{
+					best = i;
+					has_best = true;
+					best_is_avoided = is_avoided;
+					best_score = score;
+					best_heap_size = heap.size;
+				}
+			}
+			if (!has_best)
+				return false;
+			output = best;
+			return true;
+		}
+		
+		bool create_backing_buffer(BackingBuffer& output, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags required,
+			VkMemoryPropertyFlags preferred, VkMemoryPropertyFlags avoided = 0) const noexcept
+		{
+			output = {};
+			BackingBuffer result{};
+			const VkBufferCreateInfo buffer_info{
+				.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+				.size = size,
+				.usage = usage,
+				.sharingMode = queueFamilyCount > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE,
+				.queueFamilyIndexCount = queueFamilyCount,
+				.pQueueFamilyIndices = queueFamiliesIndex,
+			};
+			if (vkCreateBuffer(device, &buffer_info, nullptr, &result.buffer) != VK_SUCCESS) return false;
+
+			VkMemoryRequirements requirements{};
+			vkGetBufferMemoryRequirements(device, result.buffer, &requirements);
+			uint32_t memory_type = 0;
+			const bool has_memory_type = findMemoryType(
+				requirements.memoryTypeBits, required, preferred,
+				requirements.size, memory_type, avoided);
+			if (!has_memory_type)
+			{
+				//if (error_callback)
+				//{
+				//	char message[256];
+				//	snprintf(message, sizeof(message), "No compatible %s GPU memory heap can hold %.2f MiB.",
+				//		(required & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) ? "CPU-visible" : "device-local",
+				//		double(requirements.size) / (1024.0 * 1024.0));
+				//	error_callback(message, false);
+				//}
+				vkDestroyBuffer(device, result.buffer, nullptr);
+				return false;
+			}
+
+			const VkMemoryAllocateFlagsInfo flags_info{
+				.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO,
+				.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT,
+			};
+			const VkMemoryAllocateInfo allocate_info{
+				.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+				.pNext = &flags_info,
+				.allocationSize = requirements.size,
+				.memoryTypeIndex = memory_type,
+			};
+			const char* operation = (required & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)
+				? "vkAllocateMemory (CPU-visible GPU heap)" : "vkAllocateMemory (GPU-only heap)";
+			if (vkAllocateMemory(device, &allocate_info, nullptr, &result.memory) != VK_SUCCESS)
+			{
+				vkDestroyBuffer(device, result.buffer, nullptr);
+				return false;
+			}
+			if (error_from_vk(vkBindBufferMemory(device, result.buffer, result.memory, 0), "vkBindBufferMemory", requirements.size) != Error::none)
+			{
+				vkDestroyBuffer(device, result.buffer, nullptr);
+				vkFreeMemory(device, result.memory, nullptr);
+				return false;
+			}
+
+			if ((required & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0)
+			{
+				if (error_from_vk(vkMapMemory(device, result.memory, 0, VK_WHOLE_SIZE, 0, &result.mapped), "vkMapMemory", requirements.size) != Error::none)
+				{
+					vkDestroyBuffer(device, result.buffer, nullptr);
+					vkFreeMemory(device, result.memory, nullptr);
+					return false;
+				}
+			}
+
+			const VkBufferDeviceAddressInfo address_info{
+				.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
+				.buffer = result.buffer,
+			};
+			result.address = vkGetBufferDeviceAddress(device, &address_info);
+			output = result;
+			return true;
+		}
+
+
+		[[nodiscard]] GpuHeap allocateGpuHeap(VkDeviceSize size, MemoryType memory) noexcept;
 		void pollPresentationRetirement();
 		VkResult createPresentContext(PresentContext& context);
 		void destroyPresentContext(PresentContext& context) noexcept;
@@ -1060,20 +1196,7 @@ namespace core {
 		vkUnmapMemory(state->device, indexBuffer.memory);
 	}
 
-	uint32_t findMemoryType(Device* device,  VkMemoryPropertyFlags properties, uint32_t filter)
-	{
-		VkPhysicalDeviceMemoryProperties tempProps;
-		vkGetPhysicalDeviceMemoryProperties(device->physicalDevice, &tempProps);
 
-		for (uint32_t index = 0; index < tempProps.memoryTypeCount; index++)
-		{
-			if (tempProps.memoryTypes[index].propertyFlags & properties && filter & (1 << index))
-			{
-				return index;
-			}
-		}
-		return 0xFFFFFFFF;
-	}
 
 	void createBuffer(Device* device, Buffer buffer, uint64_t size)
 	{
@@ -2360,6 +2483,64 @@ namespace core {
 		vkDeviceWaitIdle(device->device);
 		device->drainContexts();
 		device->nextPresentContext = 0;
+	}
+
+	GpuHeap Device::allocateGpuHeap(VkDeviceSize size, MemoryType memory) noexcept
+	{
+		VkMemoryPropertyFlags required = 0;
+		VkMemoryPropertyFlags preferred = 0;
+		VkMemoryPropertyFlags avoided = 0;
+		switch (memory)
+		{
+		case MemoryType::cpu_visible:
+			required = cpuVisibleMemoryProperties;
+			break;
+		case MemoryType::gpu_only:
+			required = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+			avoided = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+			break;
+		case MemoryType::readback:
+			required = cpuVisibleMemoryProperties;
+			preferred = VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+			break;
+		default:
+			assert(false && "create_gpu_heap received an invalid memory type");
+			return {};
+		}
+
+		GpuHeapOwner* heap = new GpuHeapOwner{ .device = this };
+		if (!createBackingBuffer(heap->backing, size, universalBufferUsage, required, preferred, avoided))
+		{
+			delete heap;
+			return {};
+		}
+		if (bufferMap) heap->record = bufferMap->insert(heap->backing.address, size, reinterpret_cast<uintptr_t>(heap->backing.buffer));
+		return {
+			.range = {
+				.cpu = static_cast<byte*>(heap->backing.mapped),
+				.gpu = reinterpret_cast<byte*>(static_cast<uintptr_t>(heap->backing.address)),
+				.size = size,
+			},
+			.owner = heap,
+		};
+	}
+
+	GpuHeap createGpuHeap(Device* device, uint64_t byteCount, MemoryType memory) noexcept
+	{
+		return device->allocateGpuHeap(byteCount, memory);
+	}
+
+	void destroyGpuHeap(const GpuHeap& heap) noexcept
+	{
+		if (!heap.owner) return;
+		//assert(heap.owner->state);
+		if (heap.owner->record) heap.owner->state->buffer_map->remove(heap.owner->record);
+		const VkDevice device = heap.owner->state->device;
+		const BackingBuffer& backing = heap.owner->backing;
+		if (backing.mapped) vkUnmapMemory(device, backing.memory);
+		vkDestroyBuffer(device, backing.buffer, nullptr);
+		vkFreeMemory(device, backing.memory, nullptr);
+		delete heap.owner;
 	}
 
 	PSO* createRasterPSO(Device* device, const ShaderStage& vertStage, const ShaderStage& fragStage, std::vector<ColorTargetDesc> colorTargets, Format depthFormat, Format stencilFormat,

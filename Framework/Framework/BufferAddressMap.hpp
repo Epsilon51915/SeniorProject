@@ -31,6 +31,41 @@ namespace core
 #endif
 	}
 
+	inline void bufferAtomicStore(uint64_t* destination, uint64_t value, bool release = false) noexcept
+	{
+#if defined(_MSC_VER) && !defined(__clang__)
+		if (release) _ReadWriteBarrier();
+		*reinterpret_cast<volatile uint64_t*>(destination) = value;
+#else
+		__atomic_store_n(destination, value, release ? __ATOMIC_RELEASE : __ATOMIC_RELAXED);
+#endif
+	}
+
+	inline bool bufferAtomicExchange(uint64_t* destination, uint64_t* expected, uint64_t value) noexcept
+	{
+#if defined(_MSC_VER) && !defined(__clang__)
+		const uint64_t previous = static_cast<uint64_t>(_InterlockedCompareExchange64(reinterpret_cast<volatile long long*>(destination),
+			static_cast<long long>(value), static_cast<long long>(*expected)));
+		if (previous == *expected) return true;
+		*expected = previous;
+		return false;
+#else
+		return __atomic_compare_exchange_n(destination, expected, value, false, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED);
+#endif
+	}
+
+	inline uint32_t countTrailingZeros(uint32_t value) noexcept
+	{
+		if (value == 0) return 32;
+#if defined(_MSC_VER) && !defined(__clang__)
+		unsigned long index;
+		_BitScanForward(&index, value);
+		return index;
+#else
+		return static_cast<uint32>(__builtin_ctz(value));
+#endif
+	}
+
 	struct BufferRecord
 	{
 		uint64_t base = 0;
@@ -45,7 +80,20 @@ namespace core
 		uint64_t count = 0;
 		uint64_t occupied = 0;
 
-
+		uint64_t beginUpdate() noexcept
+		{
+			uint64_t previous = bufferAtomicLoad(&sequence);
+			for (;;)
+			{
+				if (!(previous & 1) && bufferAtomicExchange(&sequence, &previous, previous + 1))
+				{
+					// Readers observing changed metadata must also observe this writer's odd sequence.
+					bufferAtomicFence(true);
+					return previous;
+				}
+				previous = bufferAtomicLoad(&sequence);
+			}
+		}
 		uint64_t resolve(GpuRange range, uint64_t* offset) const noexcept
 		{
 			const uint64_t address = reinterpret_cast<uintptr_t>(range.gpu);
@@ -82,6 +130,27 @@ namespace core
 				*offset = address - base;
 				return buffer;
 			}
+		}
+		BufferRecord* insert(uint64_t base, uint64_t size, uint64_t buffer) noexcept
+		{
+			const uint64_t previous = beginUpdate();
+			//assert(occupied != ~uint64_t{ 0 });
+			const uint32_t slot = static_cast<uint32_t>(~occupied) ? countTrailingZeros(static_cast<uint32_t>(~occupied))
+				: 32 + countTrailingZeros(static_cast<uint32_t>(~occupied >> 32));
+			occupied |= uint64_t{ 1 } << slot;
+			bufferAtomicStore(&records[slot].base, base);
+			bufferAtomicStore(&records[slot].size, size);
+			bufferAtomicStore(&records[slot].buffer, buffer);
+			uint64_t index = bufferAtomicLoad(&count);
+			bufferAtomicStore(&count, index + 1);
+			while (index && bufferAtomicLoad(&records[bufferAtomicLoad(&indices[index - 1])].base) > base)
+			{
+				bufferAtomicStore(&indices[index], bufferAtomicLoad(&indices[index - 1]));
+				--index;
+			}
+			bufferAtomicStore(&indices[index], slot);
+			bufferAtomicStore(&sequence, previous + 2, true);
+			return &records[slot];
 		}
 	};
 }
