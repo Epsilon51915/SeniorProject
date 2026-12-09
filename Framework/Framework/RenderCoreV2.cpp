@@ -798,6 +798,50 @@ namespace core {
 		return VK_BLEND_FACTOR_MAX_ENUM;
 	}
 
+	template<typename T>
+	constexpr bool has_flag(T value, T flag)
+	{
+		using U = __underlying_type(T);
+		return (static_cast<U>(value) & static_cast<U>(flag)) != 0;
+	}
+
+	constexpr VkPipelineStageFlags2 toVk(Stage stages)
+	{
+		VkPipelineStageFlags2 result = 0;
+		if (has_flag(stages, Stage::indirect)) result |= VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT;
+		if (has_flag(stages, Stage::index_input)) result |= VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT;
+		if (has_flag(stages, Stage::vertex)) result |= VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
+		if (has_flag(stages, Stage::task)) result |= VK_PIPELINE_STAGE_2_TASK_SHADER_BIT_EXT;
+		if (has_flag(stages, Stage::mesh)) result |= VK_PIPELINE_STAGE_2_MESH_SHADER_BIT_EXT;
+		if (has_flag(stages, Stage::depth_stencil_tests)) result |= VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+		if (has_flag(stages, Stage::fragment)) result |= VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+		if (has_flag(stages, Stage::color_output)) result |= VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+		if (has_flag(stages, Stage::compute)) result |= VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+		if (has_flag(stages, Stage::transfer)) result |= VK_PIPELINE_STAGE_2_COPY_BIT;
+		if (has_flag(stages, Stage::host)) result |= VK_PIPELINE_STAGE_2_HOST_BIT;
+		if (has_flag(stages, Stage::all_commands)) result |= VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+		return result;
+	}
+
+	VkAccessFlags2 toVk(Access accesses)
+	{
+		VkAccessFlags2 result = 0;
+		if (has_flag(accesses, Access::transfer_read)) result |= VK_ACCESS_2_TRANSFER_READ_BIT;
+		if (has_flag(accesses, Access::transfer_write)) result |= VK_ACCESS_2_TRANSFER_WRITE_BIT;
+		if (has_flag(accesses, Access::shader_read))
+			result |= VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT | VK_ACCESS_2_UNIFORM_READ_BIT;
+		if (has_flag(accesses, Access::shader_write)) result |= VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+		if (has_flag(accesses, Access::color_read)) result |= VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT;
+		if (has_flag(accesses, Access::color_write)) result |= VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+		if (has_flag(accesses, Access::depth_stencil_read)) result |= VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+		if (has_flag(accesses, Access::depth_stencil_write)) result |= VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+		if (has_flag(accesses, Access::indirect_read)) result |= VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT;
+		if (has_flag(accesses, Access::index_read)) result |= VK_ACCESS_2_INDEX_READ_BIT;
+		if (has_flag(accesses, Access::host_read)) result |= VK_ACCESS_2_HOST_READ_BIT;
+		if (has_flag(accesses, Access::descriptor_read)) result |= VK_ACCESS_2_SAMPLER_HEAP_READ_BIT_EXT | VK_ACCESS_2_RESOURCE_HEAP_READ_BIT_EXT;
+		return result;
+	}
+
 	VkResult Device::createPresentContext(PresentContext& context)
 	{
 		//assert(!context.acquired && !context.rendered && !context.presented && !context.swapchain && !context.present_pending);
@@ -1122,49 +1166,25 @@ namespace core {
 		vkCmdSetStencilReference(commands->commandBuffer, VK_STENCIL_FACE_BACK_BIT, state.back.reference);
 	}
 
-	void bindIndices(CommandBuffer* buffer, const uint16_t* indices, const Cube* vertices, VkDeviceSize& vertSize, VkDeviceSize& indexSize)
+	void bindIndices(CommandBuffer* commands, GpuRange indices, IndexType type) noexcept
 	{
-		// Since unfortunately VkBindIndexBuffer3KHR doesn't work on my system, we have to use traditional index buffers
-
-		// create vertex and index buffers
-		VkBuffer vertexBuffer;
-		VkBuffer indexBuffer;
-		const VkBufferCreateInfo vertBufferCreateInfo =
+		if (commands->state->bufferMap)
 		{
-			.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-			.size = sizeof(vertices), // TODO: wont work fix later
-			.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-		};
-		const VkBufferCreateInfo indexBufferCreateInfo =
-		{
-			.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-			.size = sizeof(indices), // TODO: wont work fix later
-			.usage = VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-		};
-
-		// map the memory of the buffers
-
-		VkResult error;
-		error = vkCreateBuffer(buffer->state->device, &vertBufferCreateInfo, nullptr, &vertexBuffer);
-		if (error != VK_SUCCESS)
-		{
-			std::cout << "Failed to create vertex buffer!" << std::endl;
+			uint64_t offset;
+			const VkBuffer buffer = reinterpret_cast<VkBuffer>(commands->state->bufferMap->resolve(indices, &offset));
+			vkCmdBindIndexBuffer2(commands->commandBuffer, buffer, offset, indices.size, static_cast<VkIndexType>(type));
+			return;
 		}
-		error = vkCreateBuffer(buffer->state->device, &indexBufferCreateInfo, nullptr, &indexBuffer);
-		if (error != VK_SUCCESS)
-		{
-			std::cout << "Failed to create index buffer!" << std::endl;
-		}
-		
-		// Bind these buffers to the command buffer
-		vkCmdBindVertexBuffers(buffer->commandBuffer, 0, 1, &vertexBuffer, 0);
-		vkCmdBindIndexBuffer(buffer->commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT16);
-
-		// Delete these temporary buffers
-		// NOTE: This may be wrong completely and these buffers may need to be moved to main
-		vkDestroyBuffer(buffer->state->device, vertexBuffer, nullptr);
-		vkDestroyBuffer(buffer->state->device, indexBuffer, nullptr);
-		//vkFreeMemory(buffer->state->device, vertexBuffer, nullptr);
+		const VkBindIndexBuffer3InfoKHR info{
+			.sType = VK_STRUCTURE_TYPE_BIND_INDEX_BUFFER_3_INFO_KHR,
+			.addressRange = {
+				.address = static_cast<VkDeviceAddress>(reinterpret_cast<uintptr_t>(indices.gpu)),
+				.size = indices.size,
+			},
+			.addressFlags = address_flags,
+			.indexType = static_cast<VkIndexType>(type),
+		};
+		commands->state->functions.cmdBindIndexBuffer(commands->commandBuffer, &info);
 	}
 
 	void bindIndicesBindless(CommandBuffer* commands, GpuRange indices, VkIndexType type)
@@ -1178,35 +1198,35 @@ namespace core {
 		// TODO: add vkCmdBindIndexBuffer3 here
 	}
 
-	void setUpCubeBuffers(Device* state)
-	{
-		// Set the flags
-		vertexBuffer.usageFlags = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-		indexBuffer.usageFlags = VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+	//void setUpCubeBuffers(Device* state)
+	//{
+	//	// Set the flags
+	//	vertexBuffer.usageFlags = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+	//	indexBuffer.usageFlags = VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
 
-		// Create buffers
-		createBuffer(state, vertexBuffer, sizeof(cubeVertex));
-		createBuffer(state, indexBuffer, sizeof(cubeVertex));
+	//	// Create buffers
+	//	createBuffer(state, vertexBuffer, sizeof(cubeVertex));
+	//	createBuffer(state, indexBuffer, sizeof(cubeVertex));
 
-		// Map the memory of the buffers to Vulkan
-		glm::vec3* vertexBufferMemory;
+	//	// Map the memory of the buffers to Vulkan
+	//	glm::vec3* vertexBufferMemory;
 
-		uint32_t* indexBufferMemory;
-		vkMapMemory(state->device, indexBuffer.memory, 0, sizeof(cubeIndices), 0, (void**)&indexBufferMemory);
-		memcpy(indexBufferMemory, cubeIndices, sizeof(cubeIndices));
+	//	uint32_t* indexBufferMemory;
+	//	vkMapMemory(state->device, indexBuffer.memory, 0, sizeof(cubeIndices), 0, (void**)&indexBufferMemory);
+	//	memcpy(indexBufferMemory, cubeIndices, sizeof(cubeIndices));
 
-		VkMappedMemoryRange range[2] = {};
-		range[0].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
-		range[0].memory = vertexBuffer.memory;
-		range[0].size = VK_WHOLE_SIZE;
-		range[1].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
-		range[1].memory = indexBuffer.memory;
-		range[1].size = VK_WHOLE_SIZE;
+	//	VkMappedMemoryRange range[2] = {};
+	//	range[0].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+	//	range[0].memory = vertexBuffer.memory;
+	//	range[0].size = VK_WHOLE_SIZE;
+	//	range[1].sType = VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE;
+	//	range[1].memory = indexBuffer.memory;
+	//	range[1].size = VK_WHOLE_SIZE;
 
-		vkFlushMappedMemoryRanges(state->device, 2, range);
-		vkUnmapMemory(state->device, vertexBuffer.memory);
-		vkUnmapMemory(state->device, indexBuffer.memory);
-	}
+	//	vkFlushMappedMemoryRanges(state->device, 2, range);
+	//	vkUnmapMemory(state->device, vertexBuffer.memory);
+	//	vkUnmapMemory(state->device, indexBuffer.memory);
+	//}
 
 
 
@@ -1252,7 +1272,7 @@ namespace core {
 		vkCmdPushConstants2(buffer->commandBuffer, &info);
 	}
 
-	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags)
+	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags) noexcept
 	{
 		const RenderView* areaView = desc.colors.size() ? desc.colors.at(0).renderView
 			: (desc.depth.renderView ? desc.depth.renderView : desc.stencil.renderView);
@@ -1334,9 +1354,12 @@ namespace core {
 		vkCmdDraw(commands->commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 	}
 
-	void drawIndexed(CommandBuffer* commands, const void* root, uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance)
+	void drawIndexed(CommandBuffer* commands, const void* root, GpuRange indices, IndexType type, uint32_t index_count, uint32_t instance_count, uint32_t first_index,
+		int32_t vertex_offset, uint32_t first_instance) noexcept
 	{
-		//vkCmdDrawIndexed();
+		emitRootPointer(commands, root);
+		bindIndices(commands, indices, type);
+		vkCmdDrawIndexed(commands->commandBuffer, index_count, instance_count, first_index, vertex_offset, first_instance);
 	}
 
 	void submitCommands(Device* device, const SubmitDesc& desc, uint32_t queue_index, VkSemaphore wait_semaphore, VkSemaphore signal_semaphore)
@@ -1596,6 +1619,30 @@ namespace core {
 			extent.height != swapchain.height ||
 			capabilities.currentTransform != swapchain.transform ||
 			chooseCompositeAlpha(capabilities.supportedCompositeAlpha) != swapchain.compositeAlpha;
+	}
+
+
+	void recordBarrier(VkCommandBuffer command_buffer, Stage before, Access before_access, Stage after, Access after_access) noexcept
+	{
+		const VkMemoryBarrier2 memory_barrier{
+			.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+			.srcStageMask = toVk(before),
+			.srcAccessMask = toVk(before_access),
+			.dstStageMask = toVk(after),
+			.dstAccessMask = toVk(after_access),
+		};
+		const VkDependencyInfo dependency{
+			.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+			.memoryBarrierCount = 1,
+			.pMemoryBarriers = &memory_barrier,
+		};
+		vkCmdPipelineBarrier2(command_buffer, &dependency);
+	}
+
+	void barrier(CommandBuffer* commands, Stage before, Access before_access, Stage after, Access after_access) noexcept
+	{
+		assert(commands);
+		recordBarrier(commands->commandBuffer, before, before_access, after, after_access);
 	}
 
 	// Format related methods

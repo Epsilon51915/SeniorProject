@@ -30,27 +30,27 @@ namespace core
 {
 	typedef unsigned char byte;
 
-	glm::vec3 cubeVertex[8] =
-	{
-		glm::vec3(-0.5f, -0.5f,  0.5f),
-		glm::vec3(-0.5f,  0.5f,  0.5f),
-		glm::vec3(0.5f,  0.5f,  0.5f),
-		glm::vec3(0.5f, -0.5f,  0.5f),
+	//glm::vec3 cubeVertex[8] =
+	//{
+	//	glm::vec3(-0.5f, -0.5f,  0.5f),
+	//	glm::vec3(-0.5f,  0.5f,  0.5f),
+	//	glm::vec3(0.5f,  0.5f,  0.5f),
+	//	glm::vec3(0.5f, -0.5f,  0.5f),
 
-		glm::vec3(0.5f, -0.5f, -0.5f),
-		glm::vec3(0.5f,  0.5f, -0.5f),
-		glm::vec3(-0.5f,  0.5f, -0.5f),
-		glm::vec3(-0.5f, -0.5f, -0.5f)
-	};
-	uint32_t cubeIndices[36] =
-	{
-		0, 1, 2, 2, 3, 0,   // front
-		3, 2, 5, 5, 4, 3,   // right
-		4, 5, 6, 6, 7, 4,   // back
-		7, 6, 1, 1, 0, 7,   // left
-		1, 6, 5, 5, 2, 1,   // top
-		7, 0, 3, 3, 4, 7    // bottom
-	};
+	//	glm::vec3(0.5f, -0.5f, -0.5f),
+	//	glm::vec3(0.5f,  0.5f, -0.5f),
+	//	glm::vec3(-0.5f,  0.5f, -0.5f),
+	//	glm::vec3(-0.5f, -0.5f, -0.5f)
+	//};
+	//uint32_t cubeIndices[36] =
+	//{
+	//	0, 1, 2, 2, 3, 0,   // front
+	//	3, 2, 5, 5, 4, 3,   // right
+	//	4, 5, 6, 6, 7, 4,   // back
+	//	7, 6, 1, 1, 0, 7,   // left
+	//	1, 6, 5, 5, 2, 1,   // top
+	//	7, 0, 3, 3, 4, 7    // bottom
+	//};
 
 
 	//constexpr uint16_t cubeIndices[] =
@@ -62,6 +62,56 @@ namespace core
 	//	16, 17, 18, 18, 19, 16,
 	//	20, 21, 22, 22, 23, 20,
 	//};
+
+	enum class Stage : uint64_t
+	{
+		none = 0,
+		indirect = 1ull << 0u,
+		index_input = 1ull << 1u,
+		vertex = 1ull << 2u,
+		task = 1ull << 3u,
+		mesh = 1ull << 4u,
+		depth_stencil_tests = 1ull << 5u,
+		fragment = 1ull << 6u,
+		color_output = 1ull << 7u,
+		compute = 1ull << 8u,
+		transfer = 1ull << 9u,
+		host = 1ull << 10u, // Barrier destination only, paired with host_read.
+		all_commands = 1ull << 11u, // All GPU command stages; excludes host.
+	};
+
+	constexpr Stage operator|(Stage lhs, Stage rhs) noexcept
+	{
+		return static_cast<Stage>(static_cast<uint64_t>(lhs) | static_cast<uint64_t>(rhs));
+	}
+
+	enum class Access : uint64_t
+	{
+		none = 0,
+		transfer_read = 1ull << 0u,
+		transfer_write = 1ull << 1u,
+		shader_read = 1ull << 2u,
+		shader_write = 1ull << 3u,
+		color_read = 1ull << 4u,
+		color_write = 1ull << 5u,
+		depth_stencil_read = 1ull << 6u,
+		depth_stencil_write = 1ull << 7u,
+		indirect_read = 1ull << 8u,
+		index_read = 1ull << 9u,
+		host_read = 1ull << 10u,
+		descriptor_read = 1ull << 11u,
+	};
+
+	enum class IndexType : uint8_t
+	{
+		uint16_t,
+		uint32_t,
+	};
+
+	constexpr Access operator|(Access lhs, Access rhs) noexcept
+	{
+		return static_cast<Access>(static_cast<uint64_t>(lhs) | static_cast<uint64_t>(rhs));
+	}
 
 	/// Important enums for program management
 	enum class MemoryType : uint8_t
@@ -336,18 +386,18 @@ namespace core
 		// TODO: add destructor
 	};
 
+	struct GpuRange
+	{
+		void* gpu = nullptr;
+		uint64_t size = 0;
+	};
+
 	template<typename T>
 	struct GpuCpuRange
 	{
 		T* cpu = nullptr;
 		T* gpu = nullptr;
 		uint64_t size = 0; // Bytes, independent of T.
-	};
-
-	struct GpuRange
-	{
-		void* gpu = nullptr;
-		uint64_t size = 0;
 	};
 
 	struct GpuHeap
@@ -451,7 +501,7 @@ namespace core
 
 	struct RenderingDesc
 	{
-		std::vector<ColorAttachment> colors;
+		std::vector<ColorAttachment> colors = {};
 		DepthAttachment depth = {};
 		StencilAttachment stencil = {};
 	};
@@ -530,14 +580,17 @@ namespace core
 
 	void pushShaderConstants(CommandBuffer* buffer, VkPipelineLayout layout, VkShaderStageFlags flags, uint32_t size, const void* values);
 
-	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags = RenderingFlags::none);
+	void gpuBeginRenderPass(CommandBuffer* buffer, const RenderingDesc& desc, RenderingFlags flags = RenderingFlags::none) noexcept;
 	void gpuEndRenderPass(CommandBuffer* buffer);
 	void draw(CommandBuffer* commands, const void* root, uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0,
 		uint32_t firstInstance = 0);
-	void drawIndexed(CommandBuffer* commands, const void* root, uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance);
+	void drawIndexed(CommandBuffer* commands, const void* root, GpuRange indices, IndexType type, uint32_t index_count, uint32_t instance_count = 1,
+		uint32_t first_index = 0, int32_t vertex_offset = 0, uint32_t first_instance = 0) noexcept;
 	void submitCommands(Device* device, const SubmitDesc& desc, uint32_t queue_index, VkSemaphore wait_semaphore, VkSemaphore signal_semaphore);
 	void submitAndPresent(Device* device, const SubmitDesc& desc);
 	void emitRootPointer(CommandBuffer* commands, const void* root);
+
+	void barrier(CommandBuffer* commands, Stage before, Access before_access, Stage after, Access after_access) noexcept;
 
 	SwapchainFrame acquire(CommandBuffer* commands);
 	bool swapchainSurfaceConfigurationChanged(const Swapchain& swapchain);
@@ -553,9 +606,19 @@ namespace core
 	void waitIdle(Device* device);
 
 	// Heap Methods
-
 	[[nodiscard]] GpuHeap createGpuHeap(Device* device, uint64_t byteCount, MemoryType memory = MemoryType::cpu_visible) noexcept;
 	void destroyGpuHeap(const GpuHeap& heap) noexcept;
+
+	template<typename T>
+	[[nodiscard]] constexpr GpuRange gpu_range(GpuCpuRange<T> range) noexcept
+	{
+		return { .gpu = range.gpu, .size = range.size };
+	}
+
+	[[nodiscard]] constexpr GpuRange gpu_range(const GpuHeap& heap) noexcept
+	{
+		return gpu_range(heap.range);
+	}
 
 	/// Shader methods
 	// Refer to orignial render core for my little theory on this
@@ -575,5 +638,12 @@ namespace core
 	void destroyTimelineSemaphore(TimelineSemaphore* semaphore);
 	void destroyLayout(LayoutInfo& info);
 	void destroyDevice(Device* device);
+
+	// Some math methods that may be needed
+	//inline float4x4 rotation_y(float angle) noexcept {
+	//	const float sine = ::sinf(angle);
+	//	const float cosine = ::cosf(angle);
+	//	return { { { cosine, 0.0f, sine, 0.0f },{ 0.0f, 1.0f, 0.0f, 0.0f },{ -sine, 0.0f, cosine, 0.0f },{ 0.0f, 0.0f, 0.0f, 1.0f } } };
+	//}
 
 }

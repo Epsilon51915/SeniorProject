@@ -110,11 +110,21 @@ void mainLoop()
 	CommandPool* commandPools[] = { createCommandPool(device), createCommandPool(device) };
 
 	// GPU Resources
-	GpuHeap dataHeap = createGpuHeap();
-	BumpAllocator dataAllocator();
+	GpuHeap dataHeap = createGpuHeap(device, dataHeapSize);
+	BumpAllocator dataAllocator(dataHeap.range);
+
+	const GpuCpuRange<byte> frameRanges[2]{ dataAllocator.allocate(4096), dataAllocator.allocate(4096) };
+	const GpuCpuRange<CubeVertex> vertexAllocation = dataAllocator.allocate<CubeVertex>(cube_vertex_count);
+	const GpuCpuRange<uint16_t> indexAllocation = dataAllocator.allocate<uint16_t>(cube_index_count);
+
+	memcpy(vertexAllocation.cpu, cubeVerts, sizeof(cubeVerts));
+	memcpy(indexAllocation.cpu, cubeIndices, sizeof(cubeIndices));
+
+	RenderView* depthRenderView = nullptr;
+	uint32x2 depthExtent = {};
 
 	uint64_t frameIndex = 0;
-	const float4x4 view;
+	const glm::mat4x4 view = glm::lookAtRH(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 
 	//memcpy();
 
@@ -134,6 +144,7 @@ void mainLoop()
 
 		if (latestCompletion.value >= 2)
 			waitTimeline({ .semaphore = latestCompletion.semaphore, .value = latestCompletion.value - 1 });
+		BumpAllocator frameData(frameRanges[latestCompletion.value % 2]);
 		CommandPool* commandPool = commandPools[latestCompletion.value % 2];
 		resetCommandPool(commandPool);
 
@@ -142,19 +153,45 @@ void mainLoop()
 		if (!frame.renderView)
 			continue;
 
+		barrier(commands,
+			Stage::depth_stencil_tests, Access::depth_stencil_write,
+			Stage::depth_stencil_tests, Access::depth_stencil_write);
+
+		//ColorAttachment attatch = {
+		//		.renderView = frame.renderView,
+		//		.load = LoadOp::clear,
+		//		.clear = { .x = 0.2f, .y = 0.2f, .z = 0.2f, .w = 0.2f },
+		//};
+
 		gpuBeginRenderPass(commands, {
-			.colors = { { .renderView = frame.renderView, .load = LoadOp::clear } },
+			.colors = { {
+				.renderView = frame.renderView,
+				.load = LoadOp::clear,
+				.clear = { .r = 0.2f, .g = 0.2f, .b = 0.2f, .a = 0.2f },
+			} },
+			.depth = {
+				.renderView = depthRenderView,
+				.load = LoadOp::clear,
+				.store = StoreOp::discard,
+			},
 			});
 
 
-		glm::mat4x4 projection;
+		setDepthStencil(commands, { .depthTest = true, .depthWrite = true });
 
-		// Set the root arguments for the shader
-		const GpuCpuRange<CubeRootArguments> root;
-
+		
 		bindPSO(commands, trianglePSO);
 
-		draw(commands, {}, 3);
+		glm::mat4x4 projection = glm::perspective(45.0f * pi / 180.0f,
+			float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
+		const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
+		// Set the root arguments for the shader
+		*root.cpu = {
+			.vertices = vertexAllocation.gpu,
+			.transform = projection * view * glm::rotate(glm::mat4(1.0f), radiansPerFrame * float(frameIndex++), glm::vec3(0, 1, 0)),
+		};
+		
+		drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count);
 		gpuEndRenderPass(commands);
 		endCommands(commands);
 

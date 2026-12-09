@@ -52,6 +52,18 @@ constexpr Cube cubeVerts[] =
 		{ .vertices = { .x = -1.0f, .y = 1.0f, .z = 1.0f, .w = 1.0f }, .uv = { .x = 0.0f, .y = 0.0f } },
 };
 
+constexpr uint16_t cubeIndices[] = {
+	0, 1, 2, 2, 3, 0,
+	4, 5, 6, 6, 7, 4,
+	8, 9, 10, 10, 11, 8,
+	12, 13, 14, 14, 15, 12,
+	16, 17, 18, 18, 19, 16,
+	20, 21, 22, 22, 23, 20,
+};
+
+constexpr size_t cube_vertex_count = sizeof(cubeVerts) / sizeof(cubeVerts[0]);
+constexpr uint32_t cube_index_count = uint32_t(sizeof(cubeIndices) / sizeof(cubeIndices[0]));
+
 struct UniformBufferObject
 {
 	glm::mat4 model;
@@ -61,5 +73,6 @@ struct UniformBufferObject
 
 GLFWwindow* window;
 
-float pi = 3.14159265358979323846f;
-constexpr uint64_t data_heap_size = 1024 * 1024;
+constexpr float pi = 3.14159265358979323846f;
+constexpr uint64_t dataHeapSize = 1024 * 1024;
+constexpr float radiansPerFrame = 4.0f * pi / 180.0f;
