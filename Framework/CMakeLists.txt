@@ -17,6 +17,12 @@ find_package(doctest CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm REQUIRED)
 find_package(Vulkan REQUIRED) # Make sure your system environment variables point to your install root
+#find_package(slang CONFIG HINTS $ENV{VULKAN_SDK}/lib/cmake) # Get the slang that should be installed with Vulkan
+find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED) # This is how we call the slang compiler
+
+# Add some of our project files as libraries so SLANG can use them
+add_library(CUSTOMFILES STATIC
+	Framework/ShaderTypes.h
 
 # Create a dummy interface library when C++ 20 module is disabled
 add_library(VulkanCppModule INTERFACE)

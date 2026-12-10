@@ -14,10 +14,11 @@
   "ExpandedNodes": [
     "",
     "\\cmake",
-    "\\Framework",
     "\\out",
     "\\out\\build",
-    "\\Slang Shaders"
+    "\\Slang Shaders",
+    "\\src"
   ],
+  "SelectedNode": "\\src",
   "PreviewInSolutionExplorer": false
 }

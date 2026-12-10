@@ -117,7 +117,7 @@ void mainLoop()
 	const GpuCpuRange<CubeVertex> vertexAllocation = dataAllocator.allocate<CubeVertex>(cube_vertex_count);
 	const GpuCpuRange<uint16_t> indexAllocation = dataAllocator.allocate<uint16_t>(cube_index_count);
 
-	memcpy(vertexAllocation.cpu, cubeVerts, sizeof(cubeVerts));
+	memcpy(vertexAllocation.cpu, cube_vertices, sizeof(cube_vertices));
 	memcpy(indexAllocation.cpu, cubeIndices, sizeof(cubeIndices));
 
 	RenderView* depthRenderView = nullptr;

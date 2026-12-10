@@ -1,27 +1,36 @@
-struct VertexOutput {
-    float3 color;
-    float4 sv_position : SV_Position;
+#include "shader.slang"
+#include "RootPointer.h"
+
+GPU_ROOT(CubeRootArguments, root);
+
+struct VertexOutput
+{
+    float4 position : SV_Position;
+    float2 uv : TEXCOORD0;
+    float3 fragment_position : TEXCOORD1;
 };
 
-struct UniformBuffer
-{
-    float4x4 model;
-    float4x4 view;
-    float4x4 proj;
-}
-ConstantBuffer<UniformBuffer> ubo;
-
 [shader("vertex")]
-VertexOutput vertMain(uint vid : SV_VertexID) {
+VertexOutput vertexMain(uint vertex_id : SV_VertexID)
+{
+    CubeVertex vertex = root.vertices[vertex_id];
+    float4 clip_position = mul(root.transform, vertex.position);
+
     VertexOutput output;
-    output.sv_position = float4(positions[vid], 0.0, 1.0);
-    output.color = colors[vid];
+    output.position = clip_position;
+    output.uv = vertex.uv;
+    output.fragment_position = clip_position.xyz;
     return output;
 }
 
 [shader("fragment")]
-float4 fragMain(VertexOutput inVert) : SV_Target
+float4 fragmentMain(VertexOutput input) : SV_Target0
 {
-    float3 color = inVert.color;
-    return float4(color, 1.0);
+    //Texture2D<float4> texture = gpu_texture<Texture2D<float4>>(0);
+    SamplerState sampler = gpu_sampler(0);
+    // Removing textures and simply making cube purple
+    float3 normal = normalize(cross(ddx(input.fragment_position), ddy(input.fragment_position)));
+    float light = max(0.0f, dot(float3(0.424f, 0.566f, 0.707f), normal));
+    //float4 texel = texture.Sample(sampler, input.uv);
+    return float4(light * float3(1.0, 0.0, 1.0), texel.a);
 }
