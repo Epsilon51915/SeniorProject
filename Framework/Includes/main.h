@@ -6,11 +6,11 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <iostream>
 #include <doctest/doctest.h>
-#include "Camera.h"
-#include "ECS.h"
-#include "RenderCoreV2.hpp"
-#include "RootPointer.h"
-#include "BumpAlloc.hpp"
+#include <Camera.h>
+#include <ECS.h>
+#include <RenderCoreV2.hpp>
+#include <RootPointer.h>
+#include <BumpAlloc.hpp>
 
 
 // Basic methods for GLFW window creation

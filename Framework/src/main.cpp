@@ -1,7 +1,7 @@
 ﻿// Framework.cpp : Defines the entry point for the application.
 //
 
-#include "Framework.h"
+#include <main.h>
 
 
 
@@ -124,7 +124,7 @@ void mainLoop()
 	uint32x2 depthExtent = {};
 
 	uint64_t frameIndex = 0;
-	const glm::mat4x4 view = glm::lookAtRH(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	const float4x4 view = glm::lookAtRH(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
 
 	//memcpy();
 
@@ -182,7 +182,7 @@ void mainLoop()
 		
 		bindPSO(commands, trianglePSO);
 
-		glm::mat4x4 projection = glm::perspective(45.0f * pi / 180.0f,
+		float4x4 projection = perspective_rh_zo(45.0f * pi / 180.0f,
 			float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
 		const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
 		// Set the root arguments for the shader

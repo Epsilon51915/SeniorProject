@@ -17,23 +17,36 @@ find_package(doctest CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm REQUIRED)
 find_package(Vulkan REQUIRED) # Make sure your system environment variables point to your install root
+#find_package(Vulkan::SPIRV-Tools REQUIRED)
 #find_package(slang CONFIG HINTS $ENV{VULKAN_SDK}/lib/cmake) # Get the slang that should be installed with Vulkan
-find_program(SLANGC_EXECUTABLE slangc HINTS $ENV{VULKAN_SDK}/bin REQUIRED) # This is how we call the slang compiler
+find_program(SLANGC_EXECUTABLE NAMES slangc HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED) # This is how we call the slang compiler
+find_program(SPIRV_VAL NAMES spirv-val spirv-val.exe HINTS "$ENV{VULKAN_SDK}/Bin" REQUIRED) # IF we need spirv validation this is it
 
-# Add some of our project files as libraries so SLANG can use them
-add_library(CUSTOMFILES STATIC
-	Framework/ShaderTypes.h
+
+# Add Our files
+#set(Framework_HEADERS "${CMAKE_CURRENT_LIST_DIR}/Includes")
+
+
 
 # Create a dummy interface library when C++ 20 module is disabled
 add_library(VulkanCppModule INTERFACE)
+#add_library(SPRIV_TOOLS STATIC Vulkan::SPIRV-Tools)
 add_library(Vulkan::cppm ALIAS VulkanCppModule)
 target_link_libraries(VulkanCppModule INTERFACE Vulkan::Vulkan)
 target_compile_definitions(VulkanCppModule
 	INTERFACE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1 VULKAN_HPP_NO_STRUCT_CONSTRUCTORS=1
 )
 
-# Include sub-projects.
-add_subdirectory ("Framework")
+# Include sub-projects, ALWAYS set CXX standard or it all explodes
+add_subdirectory("src")
+
+target_include_directories(Framework PRIVATE "${CMAKE_CURRENT_LIST_DIR}/Includes")
+if (CMAKE_VERSION VERSION_GREATER 3.12)
+  set_property(TARGET Framework PROPERTY CXX_STANDARD 20)
+endif()
+
+
+add_subdirectory("Slang Shaders")
 
 # Note: Wont work under verion CMAKE version 3.13, though we should never be using that anyway
 target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest::doctest)

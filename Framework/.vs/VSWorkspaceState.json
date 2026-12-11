@@ -14,11 +14,12 @@
   "ExpandedNodes": [
     "",
     "\\cmake",
+    "\\Includes",
     "\\out",
     "\\out\\build",
     "\\Slang Shaders",
     "\\src"
   ],
-  "SelectedNode": "\\src",
+  "SelectedNode": "\\src\\RenderCoreV2.cpp",
   "PreviewInSolutionExplorer": false
 }

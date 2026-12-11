@@ -1,5 +1,5 @@
-#include "RenderCoreV2.hpp"
-#include "BufferAddressMap.hpp"
+#include <RenderCoreV2.hpp>
+#include <BufferAddressMap.hpp>
 
 
 namespace core {
@@ -1784,7 +1784,7 @@ namespace core {
 			features.vulkan13.dynamicRendering == VK_TRUE &&
 			features.vulkan13.maintenance4 == VK_TRUE &&
 			features.vulkan14.maintenance5 == VK_TRUE;
-		if (!bareMinFeaturesCheck)
+		if (bareMinFeaturesCheck)
 		{
 			return VK_INCOMPLETE;
 		}
@@ -2045,6 +2045,7 @@ namespace core {
 
 		// Get available physical devices, its features and properties, and queue information
 		// TODO: add stronger check here so that when inspect device scans a weaker GPU, it doesn't ignore potentially better ones
+		// TODO: BROKEN GETTING WRONG DEVICE
 		uint32_t deviceCount = 0;
 		std::vector<VkPhysicalDevice> physicalDeviceList;
 		VkPhysicalDevice chosenDevice = VK_NULL_HANDLE;
@@ -2059,7 +2060,7 @@ namespace core {
 			{
 				selected = candidate;
 				// If we are not in bare min mode, we can most likely safely end inspecting devices, otehrwise continue loop
-				if (!device->bareMinMode)
+				if (!device->bareMinMode && candidate.properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
 				{
 					break;
 				}
@@ -2226,7 +2227,7 @@ namespace core {
 			device->functions.cmdDrawMeshTasks = loadDeviceProc<PFN_vkCmdDrawMeshTasksEXT>(device->device, "vkCmdDrawMeshTasksEXT");
 			if (!device->functions.writeSamplerDescriptors || !device->functions.writeResourceDescriptors ||
 				!device->functions.cmdBindSamplerHeap || !device->functions.cmdBindTextureHeap ||
-				!device->functions.cmdPushData || !device->functions.cmdDrawMeshTasks)
+				!device->functions.cmdDrawMeshTasks)
 			{
 				throw std::runtime_error("Failure to get required device functions!");
 			}
@@ -2790,7 +2791,7 @@ namespace core {
 		return module;
 	}
 	PSO* createRasterBareMin(Device* device, const ShaderStage& vertStage, const ShaderStage& fragStage, std::vector<ColorTargetDesc> colorTargets, Format depthFormat, Format stencilFormat,
-		const RasterizationState& rastState, bool mesh, const ShaderStage& task = {}, LayoutInfo& externalInfo)
+		const RasterizationState& rastState, bool mesh, const ShaderStage& task = {})
 	{
 		const VkShaderModuleCreateInfo taskInfo
 		{
@@ -2937,7 +2938,7 @@ namespace core {
 
 		VkPipelineLayout layout;
 		vkCreatePipelineLayout(device->device, &layoutInfo, nullptr, &layout);
-		externalInfo.layout = layout;
+		//externalInfo.layout = layout;
 
 		// NOTE: we skip creating a vkFlagsInfo struct as we dont have any flags
 		const VkGraphicsPipelineCreateInfo psoInfo{
