@@ -638,6 +638,7 @@ namespace core
 	void destroyTimelineSemaphore(TimelineSemaphore* semaphore);
 	void destroyLayout(LayoutInfo& info);
 	void destroyDevice(Device* device);
+	void destroyRenderView(RenderView* renderView) noexcept;
 
 	// Some math methods that may be needed
 	//inline float4x4 rotation_y(float angle) noexcept {

@@ -11,6 +11,7 @@
 #include <RenderCoreV2.hpp>
 #include <RootPointer.h>
 #include <BumpAlloc.hpp>
+#include <Math.hpp>
 
 
 // Basic methods for GLFW window creation

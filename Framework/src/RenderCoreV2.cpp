@@ -2793,184 +2793,181 @@ namespace core {
 	PSO* createRasterBareMin(Device* device, const ShaderStage& vertStage, const ShaderStage& fragStage, std::vector<ColorTargetDesc> colorTargets, Format depthFormat, Format stencilFormat,
 		const RasterizationState& rastState, bool mesh, const ShaderStage& task = {})
 	{
-		const VkShaderModuleCreateInfo taskInfo
-		{
-			.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-			.codeSize = task.code.size(),
-			.pCode = reinterpret_cast<const uint32_t*>(task.code.data()),
-		};
-		const VkShaderModuleCreateInfo vertexInfo
-		{
-			.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-			.codeSize = vertStage.code.size(),
-			.pCode = reinterpret_cast<const uint32_t*>(vertStage.code.data()),
-		};
-		const VkShaderModuleCreateInfo fragInfo
-		{
-			.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-			.codeSize = fragStage.code.size(),
-			.pCode = reinterpret_cast<const uint32_t*>(fragStage.code.data()),
-		};
-		
-		// Create Shader modules since we do not have mappings
-		VkShaderModule vertModule = createShaderModule(device, vertStage.code);
-		VkShaderModule fragModule = createShaderModule(device, fragStage.code);;
+		//const VkShaderModuleCreateInfo taskInfo
+		//{
+		//	.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+		//	.codeSize = task.code.size(),
+		//	.pCode = reinterpret_cast<const uint32_t*>(task.code.data()),
+		//};
+		//const VkShaderModuleCreateInfo vertexInfo
+		//{
+		//	.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+		//	.codeSize = vertStage.code.size(),
+		//	.pCode = reinterpret_cast<const uint32_t*>(vertStage.code.data()),
+		//};
+		//const VkShaderModuleCreateInfo fragInfo
+		//{
+		//	.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+		//	.codeSize = fragStage.code.size(),
+		//	.pCode = reinterpret_cast<const uint32_t*>(fragStage.code.data()),
+		//};
+		//
+		//// Create Shader modules since we do not have mappings
+		//VkShaderModule vertModule = createShaderModule(device, vertStage.code);
+		//VkShaderModule fragModule = createShaderModule(device, fragStage.code);;
 
-		// NOTE: Cannot create mapping infos as max mapping count is 0 with VK_descriptor_heap is not enabled
-		// TODO: need replacement for .pNext = mappingInfo[]
-		const VkPipelineShaderStageCreateInfo stages[]
-		{
-			//VkPipelineShaderStageCreateInfo{
-			//	.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-			//	.pNext = nullptr,
-			//	.stage = VK_SHADER_STAGE_TASK_BIT_EXT,
-			//	.pName = task.entryPoint,
-			//},
-			VkPipelineShaderStageCreateInfo{
-				.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-				.pNext = nullptr,
-				.stage = mesh ? VK_SHADER_STAGE_MESH_BIT_EXT : VK_SHADER_STAGE_VERTEX_BIT,
-				.module = vertModule,
-				.pName = vertStage.entryPoint,
-			},
-			VkPipelineShaderStageCreateInfo{
-				.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-				.pNext = nullptr,
-				.stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-				.module = fragModule,
-				.pName = fragStage.entryPoint,
-			},
-		};
+		//// NOTE: Cannot create mapping infos as max mapping count is 0 with VK_descriptor_heap is not enabled
+		//// TODO: need replacement for .pNext = mappingInfo[]
+		//const VkPipelineShaderStageCreateInfo stages[]
+		//{
+		//	//VkPipelineShaderStageCreateInfo{
+		//	//	.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+		//	//	.pNext = nullptr,
+		//	//	.stage = VK_SHADER_STAGE_TASK_BIT_EXT,
+		//	//	.pName = task.entryPoint,
+		//	//},
+		//	VkPipelineShaderStageCreateInfo{
+		//		.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+		//		.pNext = nullptr,
+		//		.stage = mesh ? VK_SHADER_STAGE_MESH_BIT_EXT : VK_SHADER_STAGE_VERTEX_BIT,
+		//		.module = vertModule,
+		//		.pName = vertStage.entryPoint,
+		//	},
+		//	VkPipelineShaderStageCreateInfo{
+		//		.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+		//		.pNext = nullptr,
+		//		.stage = VK_SHADER_STAGE_FRAGMENT_BIT,
+		//		.module = fragModule,
+		//		.pName = fragStage.entryPoint,
+		//	},
+		//};
 
 
-		const VkPipelineVertexInputStateCreateInfo vertexInput{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-		};
-		const VkPipelineInputAssemblyStateCreateInfo inputAssembly{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-			.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-		};
-		const VkPipelineViewportStateCreateInfo viewportState{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
-		};
-		const VkPipelineRasterizationStateCreateInfo rasterization{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-			.polygonMode = VK_POLYGON_MODE_FILL,
-			.cullMode = static_cast<VkCullModeFlags>(rastState.cull == CullMode::none ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT),
-			.frontFace = VK_FRONT_FACE_CLOCKWISE,
-			.depthBiasEnable = rastState.depthBiasConstant != 0.0f ||
-						   rastState.depthBiasClamp != 0.0f ||
-						   rastState.depthBiasSlope != 0.0f,
-			.depthBiasConstantFactor = rastState.depthBiasConstant,
-			.depthBiasClamp = rastState.depthBiasClamp,
-			.depthBiasSlopeFactor = rastState.depthBiasSlope,
-			.lineWidth = 1.0f,
-		};
-		const VkPipelineMultisampleStateCreateInfo multisample{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-			.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
-		};
-		const VkPipelineDepthStencilStateCreateInfo depthStencil{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-		};
-		VkPipelineColorBlendAttachmentState colorAttachments[maxColorAttachments]{};
-		for (size_t index = 0; index < colorTargets.size(); ++index)
-		{
-			const ColorTargetDesc& target = colorTargets.at(index);
-			colorAttachments[index] = {
-				.blendEnable = target.blend.enabled,
-				.srcColorBlendFactor = toVk(target.blend.color.source),
-				.dstColorBlendFactor = toVk(target.blend.color.destination),
-				.colorBlendOp = static_cast<VkBlendOp>(target.blend.color.operation),
-				.srcAlphaBlendFactor = toVk(target.blend.alpha.source),
-				.dstAlphaBlendFactor = toVk(target.blend.alpha.destination),
-				.alphaBlendOp = static_cast<VkBlendOp>(target.blend.alpha.operation),
-				.colorWriteMask = target.writeMask,
-			};
-		}
+		//const VkPipelineVertexInputStateCreateInfo vertexInput{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+		//};
+		//const VkPipelineInputAssemblyStateCreateInfo inputAssembly{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+		//	.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+		//};
+		//const VkPipelineViewportStateCreateInfo viewportState{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+		//};
+		//const VkPipelineRasterizationStateCreateInfo rasterization{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+		//	.polygonMode = VK_POLYGON_MODE_FILL,
+		//	.cullMode = static_cast<VkCullModeFlags>(rastState.cull == CullMode::none ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT),
+		//	.frontFace = VK_FRONT_FACE_CLOCKWISE,
+		//	.depthBiasEnable = rastState.depthBiasConstant != 0.0f ||
+		//				   rastState.depthBiasClamp != 0.0f ||
+		//				   rastState.depthBiasSlope != 0.0f,
+		//	.depthBiasConstantFactor = rastState.depthBiasConstant,
+		//	.depthBiasClamp = rastState.depthBiasClamp,
+		//	.depthBiasSlopeFactor = rastState.depthBiasSlope,
+		//	.lineWidth = 1.0f,
+		//};
+		//const VkPipelineMultisampleStateCreateInfo multisample{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+		//	.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
+		//};
+		//const VkPipelineDepthStencilStateCreateInfo depthStencil{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+		//};
+		//VkPipelineColorBlendAttachmentState colorAttachments[maxColorAttachments]{};
+		//for (size_t index = 0; index < colorTargets.size(); ++index)
+		//{
+		//	const ColorTargetDesc& target = colorTargets.at(index);
+		//	colorAttachments[index] = {
+		//		.blendEnable = target.blend.enabled,
+		//		.srcColorBlendFactor = toVk(target.blend.color.source),
+		//		.dstColorBlendFactor = toVk(target.blend.color.destination),
+		//		.colorBlendOp = static_cast<VkBlendOp>(target.blend.color.operation),
+		//		.srcAlphaBlendFactor = toVk(target.blend.alpha.source),
+		//		.dstAlphaBlendFactor = toVk(target.blend.alpha.destination),
+		//		.alphaBlendOp = static_cast<VkBlendOp>(target.blend.alpha.operation),
+		//		.colorWriteMask = target.writeMask,
+		//	};
+		//}
 
-		const VkPipelineColorBlendStateCreateInfo colorBlend{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
-			.attachmentCount = (uint32_t)colorTargets.size(),
-			.pAttachments = colorTargets.size() ? colorAttachments : nullptr,
-		};
-		constexpr VkDynamicState dynamicStates[]{
-			VK_DYNAMIC_STATE_VIEWPORT_WITH_COUNT,
-			VK_DYNAMIC_STATE_SCISSOR_WITH_COUNT,
-			VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE,
-			VK_DYNAMIC_STATE_DEPTH_WRITE_ENABLE,
-			VK_DYNAMIC_STATE_DEPTH_COMPARE_OP,
-			VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE,
-			VK_DYNAMIC_STATE_STENCIL_OP,
-			VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK,
-			VK_DYNAMIC_STATE_STENCIL_WRITE_MASK,
-			VK_DYNAMIC_STATE_STENCIL_REFERENCE,
-		};
-		const VkPipelineDynamicStateCreateInfo dynamicState{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-			.dynamicStateCount = static_cast<uint32_t>(sizeof(dynamicStates) / sizeof(dynamicStates[0])),
-			.pDynamicStates = dynamicStates,
-		};
+		//const VkPipelineColorBlendStateCreateInfo colorBlend{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+		//	.attachmentCount = (uint32_t)colorTargets.size(),
+		//	.pAttachments = colorTargets.size() ? colorAttachments : nullptr,
+		//};
+		//constexpr VkDynamicState dynamicStates[]{
+		//	VK_DYNAMIC_STATE_VIEWPORT_WITH_COUNT,
+		//	VK_DYNAMIC_STATE_SCISSOR_WITH_COUNT,
+		//	VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE,
+		//	VK_DYNAMIC_STATE_DEPTH_WRITE_ENABLE,
+		//	VK_DYNAMIC_STATE_DEPTH_COMPARE_OP,
+		//	VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE,
+		//	VK_DYNAMIC_STATE_STENCIL_OP,
+		//	VK_DYNAMIC_STATE_STENCIL_COMPARE_MASK,
+		//	VK_DYNAMIC_STATE_STENCIL_WRITE_MASK,
+		//	VK_DYNAMIC_STATE_STENCIL_REFERENCE,
+		//};
+		//const VkPipelineDynamicStateCreateInfo dynamicState{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+		//	.dynamicStateCount = static_cast<uint32_t>(sizeof(dynamicStates) / sizeof(dynamicStates[0])),
+		//	.pDynamicStates = dynamicStates,
+		//};
 
-		VkFormat colorFormats[maxColorAttachments]{};
-		for (size_t index = 0; index < colorTargets.size(); ++index)
-		{
-			colorFormats[index] = toVk(colorTargets.at(index).format);
-		}
-		const VkPipelineRenderingCreateInfo renderingInfo{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-			.colorAttachmentCount = (uint32_t)colorTargets.size(),
-			.pColorAttachmentFormats = colorTargets.size() ? colorFormats : nullptr,
-			.depthAttachmentFormat = toVk(depthFormat),
-			.stencilAttachmentFormat = toVk(stencilFormat),
-		};
+		//VkFormat colorFormats[maxColorAttachments]{};
+		//for (size_t index = 0; index < colorTargets.size(); ++index)
+		//{
+		//	colorFormats[index] = toVk(colorTargets.at(index).format);
+		//}
+		//const VkPipelineRenderingCreateInfo renderingInfo{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+		//	.colorAttachmentCount = (uint32_t)colorTargets.size(),
+		//	.pColorAttachmentFormats = colorTargets.size() ? colorFormats : nullptr,
+		//	.depthAttachmentFormat = toVk(depthFormat),
+		//	.stencilAttachmentFormat = toVk(stencilFormat),
+		//};
 
-		const VkPipelineLayoutCreateInfo layoutInfo
-		{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-			.pNext = nullptr,
-			.flags = 0,
-			.setLayoutCount = 0,
-			.pSetLayouts = nullptr,
-			.pushConstantRangeCount = 0,
-			.pPushConstantRanges = nullptr,
-		};
+		//const VkPipelineLayoutCreateInfo layoutInfo
+		//{
+		//	.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+		//	.pNext = nullptr,
+		//	.flags = 0,
+		//	.setLayoutCount = 0,
+		//	.pSetLayouts = nullptr,
+		//	.pushConstantRangeCount = 0,
+		//	.pPushConstantRanges = nullptr,
+		//};
 
-		VkPipelineLayout layout;
-		vkCreatePipelineLayout(device->device, &layoutInfo, nullptr, &layout);
-		//externalInfo.layout = layout;
+		//VkPipelineLayout layout;
+		//vkCreatePipelineLayout(device->device, &layoutInfo, nullptr, &layout);
+		////externalInfo.layout = layout;
 
-		// NOTE: we skip creating a vkFlagsInfo struct as we dont have any flags
-		const VkGraphicsPipelineCreateInfo psoInfo{
-			.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-			.pNext = &renderingInfo,
-			.stageCount = 1u + (task.code.size() ? 1u : 0u) + (fragStage.code.size() ? 1u : 0u), // Returning 0?
-			.pStages = stages,
-			.pVertexInputState = mesh ? nullptr : &vertexInput,
-			.pInputAssemblyState = mesh ? nullptr : &inputAssembly,
-			.pViewportState = &viewportState,
-			.pRasterizationState = &rasterization,
-			.pMultisampleState = &multisample,
-			.pDepthStencilState = &depthStencil,
-			.pColorBlendState = &colorBlend,
-			.pDynamicState = &dynamicState,
-			.layout = layout,
-			.basePipelineIndex = -1,
-		};
-		PSO* result = new PSO{
-			.currentState = device,
-			.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
-		};
+		//// NOTE: we skip creating a vkFlagsInfo struct as we dont have any flags
+		//const VkGraphicsPipelineCreateInfo psoInfo{
+		//	.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+		//	.pNext = &renderingInfo,
+		//	.stageCount = 1u + (task.code.size() ? 1u : 0u) + (fragStage.code.size() ? 1u : 0u), // Returning 0?
+		//	.pStages = stages,
+		//	.pVertexInputState = mesh ? nullptr : &vertexInput,
+		//	.pInputAssemblyState = mesh ? nullptr : &inputAssembly,
+		//	.pViewportState = &viewportState,
+		//	.pRasterizationState = &rasterization,
+		//	.pMultisampleState = &multisample,
+		//	.pDepthStencilState = &depthStencil,
+		//	.pColorBlendState = &colorBlend,
+		//	.pDynamicState = &dynamicState,
+		//	.layout = layout,
+		//	.basePipelineIndex = -1,
+		//};
+		PSO* result = new PSO;
 
-		if (vkCreateGraphicsPipelines(device->device, VK_NULL_HANDLE, 1, &psoInfo, nullptr, &result->pso) != VK_SUCCESS)
-		{
-			delete result;
-			return nullptr;
-		}
+		//if (vkCreateGraphicsPipelines(device->device, VK_NULL_HANDLE, 1, &psoInfo, nullptr, &result->pso) != VK_SUCCESS)
+		//{
+		//	delete result;
+		//	return nullptr;
+		//}
 
-		vkDestroyShaderModule(device->device, vertModule, nullptr);
-		vkDestroyShaderModule(device->device, fragModule, nullptr);
-		//vkDestroyPipelineLayout(device->device, layout, nullptr);
+		//vkDestroyShaderModule(device->device, vertModule, nullptr);
+		//vkDestroyShaderModule(device->device, fragModule, nullptr);
+		////vkDestroyPipelineLayout(device->device, layout, nullptr);
 
 		return result;
 	}
@@ -3046,6 +3043,15 @@ namespace core {
 		vkDestroyCommandPool(pool->state->device, pool->commandPool, nullptr);
 		delete pool;
 	}
+
+	void destroyRenderView(RenderView* render_view) noexcept
+	{
+		if (!render_view) return;
+		//assert(!render_view->swapchain_view && "swapchain render views are owned by their swapchain");
+		vkDestroyImageView(render_view->state->device, render_view->view, nullptr);
+		delete render_view;
+	}
+
 
 	void destroyTimelineSemaphore(TimelineSemaphore* semaphore)
 	{

@@ -3,6 +3,7 @@
 */
 #pragma once
 #include <ShaderTypes.h>
+//#include <glm/>
 
 struct CubeVertex
 {
@@ -14,6 +15,6 @@ struct CubeRootArguments
 {
     CubeVertex* vertices;
     uint32_t root_alignment_padding0[2];
-	//float4x4 transform;
 	float4x4 transform;
+	//glm::mat4 transform;
 };

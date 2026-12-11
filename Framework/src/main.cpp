@@ -86,15 +86,18 @@ void mainLoop()
 
 	Device* device = createDevice({.window = window, .swapchainFormat = Format::bgra8_srgb }).newDevice;
 
-	std::vector<char> vertexShader = readShader("vert.spv", "");
-	std::vector<char> fragmentShader = readShader("frag.spv", "");
+	std::vector<char> vertexShader = readShader("cube.vert.spv", "");
+	std::vector<char> fragmentShader = readShader("cube.frag.spv", "");
 
 	GraphicsPSODesc graphicsPSODesc;
 	graphicsPSODesc.vertex.code = vertexShader;
-	graphicsPSODesc.vertex.entryPoint = "vertMain";
+	graphicsPSODesc.vertex.entryPoint = "vertexMain";
 
 	graphicsPSODesc.fragment.code = fragmentShader;
-	graphicsPSODesc.fragment.entryPoint = "fragMain";
+	graphicsPSODesc.fragment.entryPoint = "fragmentMain";
+
+	graphicsPSODesc.depthFormat = Format::d32_float;
+	graphicsPSODesc.rasterization = { .cull = CullMode::clockwise };
 
 
 	graphicsPSODesc.colorTargets = { { .format = Format::bgra8_srgb } };
@@ -124,7 +127,7 @@ void mainLoop()
 	uint32x2 depthExtent = {};
 
 	uint64_t frameIndex = 0;
-	const float4x4 view = glm::lookAtRH(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	const float4x4 view = math::look_at_rh({ .x = 0.0f, .y = 3.0f, .z = 5.0f }, { .x = 0.0f, .y = 0.0f, .z = 0.0f }, { .x = 0.0f, .y = 1.0f, .z = 0.0f });
 
 	//memcpy();
 
@@ -182,13 +185,13 @@ void mainLoop()
 		
 		bindPSO(commands, trianglePSO);
 
-		float4x4 projection = perspective_rh_zo(45.0f * pi / 180.0f,
+		float4x4 projection = math::perspective_rh_zo(45.0f * pi / 180.0f,
 			float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
 		const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
 		// Set the root arguments for the shader
 		*root.cpu = {
 			.vertices = vertexAllocation.gpu,
-			.transform = projection * view * glm::rotate(glm::mat4(1.0f), radiansPerFrame * float(frameIndex++), glm::vec3(0, 1, 0)),
+			.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)),
 		};
 		
 		drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count);
@@ -208,7 +211,7 @@ void mainLoop()
 	destroyBuffers(device);
 	destroyTimelineSemaphore(latestCompletion.semaphore);
 	destroyPso(trianglePSO);// Breaks here
-
+	destroyRenderView(depthRenderView);
 	destroyDevice(device); // Memory leak
 }
 
