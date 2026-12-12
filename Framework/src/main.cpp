@@ -170,7 +170,7 @@ void mainLoop()
 			.colors = { {
 				.renderView = frame.renderView,
 				.load = LoadOp::clear,
-				.clear = { .r = 0.2f, .g = 0.2f, .b = 0.2f, .a = 0.2f },
+				.clear = { .r = 0.99f, .g = 0.75f, .b = 0.70f, .a = 0.5f },
 			} },
 			.depth = {
 				.renderView = depthRenderView,

@@ -117,4 +117,4 @@ GLFWwindow* window;
 
 constexpr float pi = 3.14159265358979323846f;
 constexpr uint64_t dataHeapSize = 1024 * 1024;
-constexpr float radiansPerFrame = 4.0f * pi / 180.0f;
+constexpr float radiansPerFrame = 1.0f * pi / 180.0f;
