@@ -1,3 +1,4 @@
+// Written by Michael Biaggini and Tyler Caroll
 #pragma once
 // Source: https://github.com/assimp/assimp.git
 // https://the-asset-importer-lib-documentation.readthedocs.io/en/latest/about/index.html
