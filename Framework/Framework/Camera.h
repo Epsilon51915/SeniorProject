@@ -1,3 +1,5 @@
+// Written by Michael Biaggini
+// https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Camera_Transformations/04_camera_implementation.html 
 // Camera.h : Sets up a viewpoint within a window
 #pragma once
 
