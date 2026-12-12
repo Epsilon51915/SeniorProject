@@ -1,7 +1,8 @@
-/*
-*   We redefined float4x4 and float4 here because we don't want to accidently override Slang's types
-*/
 #pragma once
+/*
+*   Sourced from: https://github.com/sebbbi/NoGraphicsAPI/blob/main/examples/cube/cube_shared.h
+*   TODO: Adjust naming and structs for meshes
+*/
 #include <ShaderTypes.h>
 //#include <glm/>
 

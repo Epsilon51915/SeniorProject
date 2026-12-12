@@ -1,4 +1,7 @@
 #pragma once
+/*
+*   Sourced from: https://github.com/sebbbi/NoGraphicsAPI/blob/main/utility/include/NoGraphicsAPIUtility/math.hpp
+*/
 
 #include <ShaderTypes.h>
 
