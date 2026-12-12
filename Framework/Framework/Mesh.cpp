@@ -1,3 +1,4 @@
+// Written by Tyler Caroll
 #include "Mesh.h"
 
 Mesh makeCubeMesh()
