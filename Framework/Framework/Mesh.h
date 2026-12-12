@@ -1,3 +1,4 @@
+//Written by Michael Biaggini
 #pragma once
 
 #include <glm/glm.hpp>
