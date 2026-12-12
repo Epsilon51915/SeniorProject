@@ -1,3 +1,4 @@
+// Written by Michael Biaggini and Tyler Caroll
 #include "ModelLoader.h"
 
 // Loads a model with its meshes
