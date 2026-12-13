@@ -1,26 +1,8 @@
 #include "ECS.h"
-#include "Math.hpp"
-#include "RenderCoreV2.hpp"
-#include "BumpAlloc.hpp"
-#include "RootPointer.h"
 
 #include <algorithm>
-#include <cassert>
-#include <limits>
-#include <memory>
-#include <vector>
 
 using namespace core;
-// Basic boiler plate code for ECS
-
-size_t globalComponentCounter = 0;
-template<typename T>
-size_t GetComponentID(/* T reference = {} */) {
-	static size_t id = globalComponentCounter++;
-	return id;
-}
-
-using entity = size_t;
 
 struct ComponentStorageBase {
     virtual ~ComponentStorageBase() {}
@@ -124,9 +106,6 @@ struct Context {
         return entityMasks.size() > e && entityMasks[e].size() > id && entityMasks[e][id];
     }
 };
-
-// Allows for null entity creation for blank component templates, as seen below
-inline constexpr entity NULL_ENTITY = std::numeric_limits<entity>::max();
 
 // Basic hierarchy for scene trees, allowing for parent, children, and sibling entities.
 struct Hierarchy {
