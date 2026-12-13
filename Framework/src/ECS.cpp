@@ -1,11 +1,16 @@
 #include "ECS.h"
 #include "Math.hpp"
 #include "RenderCoreV2.hpp"
+#include "BumpAlloc.hpp"
+#include "RootPointer.h"
 
+#include <algorithm>
+#include <cassert>
+#include <limits>
 #include <memory>
 #include <vector>
-#include <limits>
-#include <cassert>
+
+using namespace core;
 // Basic boiler plate code for ECS
 
 size_t globalComponentCounter = 0;
@@ -174,8 +179,12 @@ void setParent(Context& ctx, entity child, entity parent)
         p = ctx.HasComponent<Hierarchy>(p) ? ctx.GetComponent<Hierarchy>(p).parent : NULL_ENTITY;
     }
 
-    // Make sure child has hierarchy component
+    // Make sure child and parent have hierarchy component
     if (!ctx.HasComponent<Hierarchy>(child)) ctx.AddComponent<Hierarchy>(child);
+    if (!ctx.HasComponent<Hierarchy>(parent)) ctx.AddComponent<Hierarchy>(parent);
+
+    // Removes the current parent from child, if child currently has a parent
+    removeParent(ctx, child);
 
     auto& parentHierarchy = ctx.GetComponent<Hierarchy>(parent);
     auto& childHierarchy = ctx.GetComponent<Hierarchy>(child);

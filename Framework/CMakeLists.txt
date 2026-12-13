@@ -50,3 +50,7 @@ add_subdirectory("Slang Shaders")
 
 # Note: Wont work under verion CMAKE version 3.13, though we should never be using that anyway
 target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest::doctest)
+
+set_target_properties(Framework PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:Framework>"
+)
