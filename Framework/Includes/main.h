@@ -5,6 +5,7 @@
 
 #include <limits> // Checks index overflows
 #include <cstring> // Copy geometry into GPU memory
+#include <string>
 
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <iostream>
@@ -20,7 +21,7 @@
 // Basic methods for GLFW window creation
 // TODO: These need to be organized into some sort of class or namespace
 void createWindow();
-void mainLoop();
+void mainLoop(const std::string& modelPath);
 void cleanUp();
 
 //constexpr Cube cubeVerts[] =

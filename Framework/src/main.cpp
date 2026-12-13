@@ -56,6 +56,27 @@ TEST_CASE("Testing Model Loading")
 int main(int argc, char** argv) {
 	doctest::Context context;
 
+	// Default model if no ther model is specified
+	std::string modelPath = "assets/pyramid.obj";
+
+	std::vector<char*> testArgs; // Stores command line arguments that are intended for DocTest
+	testArgs.push_back(argv[0]); // Preserves executable name as the first argument
+
+	// Checks for a user specified model
+	for (int i = 1; i < argc; i++)
+	{
+		std::string argument = argv[i];
+
+		if (argument.starts_with("--model="))
+		{
+			modelPath = argument.substr(8);
+		}
+		else
+		{
+			testArgs.push_back(argv[i]);
+		}
+	}
+
 	//// !!! THIS IS JUST AN EXAMPLE SHOWING HOW DEFAULTS/OVERRIDES ARE SET !!!
 
 	// defaults
@@ -63,7 +84,8 @@ int main(int argc, char** argv) {
 	context.setOption("abort-after", 5);              // stop test execution after 5 failed assertions
 	context.setOption("order-by", "name");            // sort the test cases by their name
 
-	context.applyCommandLine(argc, argv);
+	// context.applyCommandLine(argc, argv);
+	context.applyCommandLine(static_cast<int>(testArgs.size()), testArgs.data()); // So DocTest doesn't interfere with --model argument
 
 	// overrides
 	context.setOption("no-breaks", true); // don't break in the debugger when assertions fail
@@ -81,7 +103,7 @@ int main(int argc, char** argv) {
 		createWindow();
 	}
 	
-	mainLoop();
+	mainLoop(modelPath);
 	cleanUp();
 	return res + client_stuff_return_code; // the result from doctest is propagated here as well
 }
@@ -97,7 +119,7 @@ void createWindow()
 	glfwSetCursorPosCallback(window, mouseCallback);
 	//TODO: glfwSetScrollCallback(window, scrollCallback);
 
-	mainLoop();
+	//mainLoop(); (is now called from main() with the model path selected)
 }
 
 // A temporary method to set up our buffers for the cube
@@ -106,7 +128,13 @@ void createWindow()
 void mainLoop(const std::string& modelPath)
 {
 	ModelLoader loader;
-	// Import external models specified by the user through command line arguments ex.) .\Framework.exe -- model="assets/pyramid.obj"
+	// Import external models specified by the user through command line arguments 
+	// Must nvigate to executable directory cd out/build/x64-debug/src
+	// ex.) .\Framework.exe --model="assets/pyramid.obj"
+	// or ex.) .\Framework.exe --model="../../../../assets/cube.obj"
+	// or ex.) .\Framework.exe --model="../../../../Assets/teapot.obj"
+	// Should look like: C:\Users\mbeeg\OneDrive\Documents\CS425\Github\SeniorProject\Framework\out\build\x64-debug\src> 
+	// .\Framework.exe --model="../../../../Assets/teapot.obj"
 	if (!loader.loadModel(modelPath))
 	{
 		return;
@@ -196,10 +224,12 @@ void mainLoop(const std::string& modelPath)
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwPollEvents();
+		/* Stop camera spamming coordinates
 		// Temp: Testing camera
 		glm::vec3 p = camera.getPosition();
 		glm::vec3 f = camera.getFront();
 		printf("Position: %.2f, %.2f, %.2f | Front:  %.2f, %.2f, %.2f \n", p.x, p.y, p.z, f.x, f.y, f.z);
+		*/
 
 		//Esc to quit now since cursor is now captured for camera
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
