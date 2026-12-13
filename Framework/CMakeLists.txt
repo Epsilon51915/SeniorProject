@@ -51,3 +51,6 @@ add_subdirectory("Slang Shaders")
 
 # Note: Wont work under verion CMAKE version 3.13, though we should never be using that anyway
 target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest::doctest assimp::assimp)
+
+# Tests model obj file
+configure_file(Assets/pyramid.obj src/assets/pyramid.obj COPYONLY)

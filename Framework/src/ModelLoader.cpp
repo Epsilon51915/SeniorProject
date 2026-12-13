@@ -3,7 +3,6 @@
 #include <assimp/Importer.hpp> // C++ Importer interface
 #include <assimp/scene.h> // Output data structure
 #include <assimp/postprocess.h> // Post processing flags
-#include<iostream>
 #include "ModelLoader.h"
 
 // Loads a model with its meshes

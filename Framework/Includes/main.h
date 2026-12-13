@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <limits> // Checks index overflows
+#include <cstring> // Copy geometry into GPU memory
+
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <iostream>
 #include <doctest/doctest.h>

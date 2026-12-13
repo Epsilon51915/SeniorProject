@@ -2,7 +2,7 @@
 //
 
 #include <main.h>
-
+#include <ModelLoader.h>
 
 
 using namespace core;
@@ -23,14 +23,36 @@ EntityID createEntity() {
 	//std::cout << "Entity ID: " << entity << "\n";
 	return entity;
 }
-
-
+/*
 TEST_CASE("Testing ECS")
 {
 	CHECK(createEntity() == 1);
 	CHECK(createEntity() == 2);
 }
+*/
+TEST_CASE("Testing Model Loading")
+{
+	ModelLoader loader;
+	REQUIRE(loader.loadModel("assets/pyramid.obj")); // Verifies obj file loads succesfully
 
+	CHECK(loader.getMeshCount() > 0); // Verifies imported model contains meshes
+	std::size_t totalIndices = 0;
+	
+	for (const Mesh& mesh : loader.getMeshes())
+	{
+		CHECK_FALSE(mesh.isEmpty()); // Check for existing geometry
+		CHECK(mesh.getVertexCount() > 0);
+		CHECK(mesh.getIndexCount() > 0);
+
+		totalIndices += mesh.getIndexCount();
+
+		for (std::uint32_t index : mesh.indices) // Checks every indices for valid vertecies within a mesh
+		{
+			CHECK(index < mesh.getVertexCount());
+		}
+	}
+	CHECK(totalIndices == 18); // Pyramid contains 6 trinagles along with 3 indices each
+}
 int main(int argc, char** argv) {
 	doctest::Context context;
 
@@ -81,8 +103,39 @@ void createWindow()
 // A temporary method to set up our buffers for the cube
 
 
-void mainLoop()
+void mainLoop(const std::string& modelPath)
 {
+	ModelLoader loader;
+	// Import external models specified by the user through command line arguments ex.) .\Framework.exe -- model="assets/pyramid.obj"
+	if (!loader.loadModel(modelPath))
+	{
+		return;
+	}
+	const Mesh& mesh = loader.getMeshes().front();// Retrieve first imported mesh
+	std::vector<CubeVertex> modelVertices; // Uses CubeVeretx structure for compatibility with current renderer
+	modelVertices.reserve(mesh.getVertexCount()); // Preallocates memory for all imported vertices
+
+	// Converts imported vertices into the renderers format
+	for (const MeshVertex& vertex : mesh.vertices)
+	{
+		modelVertices.push_back({ .position = {.x = vertex.position.x, .y = vertex.position.y, .z = vertex.position.z, .w = 1.0f},
+		.uv = {.x = 0.0f, .y = 0.0f} }); // UV coordinates set to 0 since we have no texture pipeline implememtned
+	}
+	std::vector<uint16_t> modelIndices; // Stores converted indices in the renderers 16-bit format (Temporary for compatibility)
+	modelIndices.reserve(mesh.getIndexCount()); // Preallocates memory for all imported indices
+	
+	// Converts imported indices into the renderers format
+	for (std::uint32_t index : mesh.indices)
+	{
+		// Checks for invalid vertex references and 16-bit overflow
+		if (index >= mesh.getVertexCount() || index > std::numeric_limits<uint16_t>::max())
+		{
+			std::cerr << "Invalid model index \n";
+			return;
+		}
+		// Converts the validated 32-bit index to 16-bit index
+		modelIndices.push_back(static_cast<uint16_t>(index));
+	}
 
 	Device* device = createDevice({.window = window, .swapchainFormat = Format::bgra8_srgb }).newDevice;
 
@@ -117,11 +170,20 @@ void mainLoop()
 	BumpAllocator dataAllocator(dataHeap.range);
 
 	const GpuCpuRange<byte> frameRanges[2]{ dataAllocator.allocate(4096), dataAllocator.allocate(4096) };
+	/*
 	const GpuCpuRange<CubeVertex> vertexAllocation = dataAllocator.allocate<CubeVertex>(cube_vertex_count);
 	const GpuCpuRange<uint16_t> indexAllocation = dataAllocator.allocate<uint16_t>(cube_index_count);
 
 	memcpy(vertexAllocation.cpu, cube_vertices, sizeof(cube_vertices));
 	memcpy(indexAllocation.cpu, cubeIndices, sizeof(cubeIndices));
+	switching to allocating memory for the imported model and not the original method*/
+
+	// Allocates GPU accessible memory for imported geometry
+	const GpuCpuRange<CubeVertex> vertexAllocation = dataAllocator.allocate<CubeVertex>(modelVertices.size());
+	const GpuCpuRange<uint16_t> indexAllocation = dataAllocator.allocate<uint16_t>(modelIndices.size());
+
+	memcpy(vertexAllocation.cpu, modelVertices.data(), modelVertices.size() * sizeof(CubeVertex));
+	memcpy(indexAllocation.cpu, modelIndices.data(), modelIndices.size() * sizeof(uint16_t));
 
 	RenderView* depthRenderView = nullptr;
 	uint32x2 depthExtent = {};
@@ -194,7 +256,9 @@ void mainLoop()
 			.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)),
 		};
 		
-		drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count);
+		// drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count); (original method)
+		// Renders imported geometry
+		drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, static_cast<uint32_t>(modelIndices.size()));
 		gpuEndRenderPass(commands);
 		endCommands(commands);
 

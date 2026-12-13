@@ -6,6 +6,8 @@
 #include <string>  
 #include <vector> 
 #include <cstddef>
+#include <filesystem>
+#include <iostream>
 
 #include "Mesh.h"
 
