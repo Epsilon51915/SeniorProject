@@ -16,6 +16,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake") # Used for find
 find_package(doctest CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm REQUIRED)
+find_package(assimp CONFIG REQUIRED)
 find_package(Vulkan REQUIRED) # Make sure your system environment variables point to your install root
 #find_package(Vulkan::SPIRV-Tools REQUIRED)
 #find_package(slang CONFIG HINTS $ENV{VULKAN_SDK}/lib/cmake) # Get the slang that should be installed with Vulkan
@@ -49,4 +50,4 @@ endif()
 add_subdirectory("Slang Shaders")
 
 # Note: Wont work under verion CMAKE version 3.13, though we should never be using that anyway
-target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest::doctest)
+target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest::doctest assimp::assimp)
