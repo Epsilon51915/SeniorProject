@@ -2231,7 +2231,7 @@ namespace core {
 			{
 				throw std::runtime_error("Failure to get required device functions!");
 			}
-			if (selected.addressCommands == false) // NOTE: momentarily disabling addressCommands as my GPU seems to not have ANY of these features
+			if (false) // NOTE: momentarily disabling addressCommands as my GPU seems to not have ANY of these features
 			{
 				device->functions.cmdBindIndexBuffer = loadDeviceProc<PFN_vkCmdBindIndexBuffer3KHR>(device->device, "vkCmdBindIndexBuffer3KHR"); // THIS failed?
 				device->functions.cmdDrawIndirect = loadDeviceProc<PFN_vkCmdDrawIndirect2KHR>(device->device, "vkCmdDrawIndirect2KHR");

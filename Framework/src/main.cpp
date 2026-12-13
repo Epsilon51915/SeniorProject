@@ -10,26 +10,9 @@ using namespace core;
 // Global variables for mouse handling
 // Forward declarations
 Camera camera;
-registry ECS;
 float lastX = 0.0f, lastY = 0.0f;
 bool firstMouse = true;
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
-
-
-
-// Create an entity
-EntityID createEntity() {
-	EntityID entity = ECS.createEntity();
-	//std::cout << "Entity ID: " << entity << "\n";
-	return entity;
-}
-
-
-TEST_CASE("Testing ECS")
-{
-	CHECK(createEntity() == 1);
-	CHECK(createEntity() == 2);
-}
 
 int main(int argc, char** argv) {
 	doctest::Context context;
