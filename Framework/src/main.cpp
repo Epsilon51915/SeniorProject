@@ -175,14 +175,20 @@ int main(int argc, char** argv) {
 
 	if (res == 0)
 	{
+		// Rendere is the recompilation of the mainLoop(), createWindow(), and cleanup() functions.
 		Renderer app;
+
+		// Init functions similarly to createWindow and mainLoop, setting up useful info
 		app.init();
 
+		// allocs for vertex space
 		auto verts = app.dataAllocator->allocate<CubeVertex>(cube_vertex_count);
 		auto inds = app.dataAllocator->allocate<uint16_t>(cube_index_count);
 		memcpy(verts.cpu, cube_vertices, sizeof(cube_vertices));
 		memcpy(inds.cpu, cubeIndices, sizeof(cubeIndices));
 
+
+		// ECS! Users can create an entity within a context, add components to that entity, and then...
 		Context ecs;
 		entity cube = ecs.CreateEntity();
 		ecs.AddComponent<Transform>(cube).local = math::identity4x4();
@@ -192,6 +198,7 @@ int main(int argc, char** argv) {
 		model.indexCount = cube_index_count;
 		model.pso = app.defaultPSO;
 
+		// Send that ECS to the renderer to render the entities!
 		app.run(ecs, [&](Context& ctx, uint64_t frameIndex) {
 			ctx.GetComponent<Transform>(cube).local = math::rotation_y(radiansPerFrame * float(frameIndex));
 			});
