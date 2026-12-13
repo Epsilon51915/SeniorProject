@@ -15,10 +15,6 @@
 
 
 // Basic methods for GLFW window creation
-// TODO: These need to be organized into some sort of class or namespace
-void createWindow();
-void mainLoop();
-void cleanUp();
 
 //constexpr Cube cubeVerts[] =
 //{
