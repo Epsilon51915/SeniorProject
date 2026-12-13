@@ -42,8 +42,8 @@ int main(int argc, char** argv) {
 		createWindow();
 	}
 	
-	mainLoop();
-	cleanUp();
+	//mainLoop();
+	//cleanUp();
 	return res + client_stuff_return_code; // the result from doctest is propagated here as well
 }
 
@@ -114,6 +114,20 @@ void mainLoop()
 
 	//memcpy();
 
+
+	// EXAMPLE ECS CODE
+	Context ecs;
+	entity cube = ecs.CreateEntity();
+
+	ecs.AddComponent<Transform>(cube).local = math::identity4x4();
+
+	auto& cubeModel = ecs.AddComponent<Model>(cube);
+	cubeModel.vertices = vertexAllocation;
+	cubeModel.indices = indexAllocation;
+	cubeModel.indexCount = cube_index_count;
+	cubeModel.indexType = IndexType::uint16_t;
+	cubeModel.pso = trianglePSO;
+
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwPollEvents();
@@ -165,20 +179,31 @@ void mainLoop()
 
 		setDepthStencil(commands, { .depthTest = true, .depthWrite = true });
 
-		
-		bindPSO(commands, trianglePSO);
+		// OTHER TEMP ECS CODE
+		// Before gpuBeginRenderPass: update local transform and propagate world matrices
+		ecs.GetComponent<Transform>(cube).local = math::rotation_y(radiansPerFrame * float(frameIndex++));
+		UpdateAllTransforms(ecs);
 
 		float4x4 projection = math::perspective_rh_zo(45.0f * pi / 180.0f,
 			float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
-		const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
-		// Set the root arguments for the shader
-		*root.cpu = {
-			.vertices = vertexAllocation.gpu,
-			.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)),
-		};
-		
-		drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count);
+
+		RenderModels(ecs, commands, frameData, projection * view, trianglePSO);
+
 		gpuEndRenderPass(commands);
+		
+		//bindPSO(commands, trianglePSO);
+
+		//float4x4 projection = math::perspective_rh_zo(45.0f * pi / 180.0f,
+		//	float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
+		//const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
+		//// Set the root arguments for the shader
+		//*root.cpu = {
+		//	.vertices = vertexAllocation.gpu,
+		//	.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)),
+		//};
+		//
+		//drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count);
+		//gpuEndRenderPass(commands);
 		endCommands(commands);
 
 		latestCompletion.value++;

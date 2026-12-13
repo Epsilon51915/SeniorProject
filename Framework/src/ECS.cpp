@@ -4,120 +4,8 @@
 
 using namespace core;
 
-struct ComponentStorageBase {
-    virtual ~ComponentStorageBase() {}
-    virtual size_t element_size() { return 0; }
-
-    virtual void* Get(size_t index) = 0;
-    virtual void* GetOrAllocate(size_t index) = 0;
-};
-
-template<typename Tcomponent>
-struct ComponentStorage : public ComponentStorageBase, std::vector<Tcomponent> {
-    using std::vector<Tcomponent>::vector;
-
-    size_t element_size() override { return sizeof(Tcomponent); }
-
-    void* Get(size_t index) override {
-        return &this->at(index);
-    }
-
-    void* GetOrAllocate(size_t index) override {
-        if (this->size() <= index)
-            this->resize(index + 1);
-        return Get(index);
-    }
-};
-
-// Context is list of all entities
-struct Context {
-    std::vector<std::vector<bool>> entityMasks;
-    std::vector<std::shared_ptr<ComponentStorageBase>> storages = { nullptr };
-
-    template<typename Tcomponent>
-    ComponentStorageBase& GetStorage() {
-        size_t id = GetComponentID<Tcomponent>();
-        if (storages.size() <= id)
-            storages.insert(
-                storages.end(),
-                std::max<int64_t>(id - storages.size(), 1),
-                nullptr
-            );
-        if (!storages[id] || storages[id]->element_size() == 0)
-            storages[id] = std::make_shared<ComponentStorage<Tcomponent>>();
-        return *storages[id];
-    }
-
-    std::vector<bool> alive;
-    std::vector<entity> freeEntities;
-
-    entity CreateEntity() {
-        entity e;
-        if (!freeEntities.empty()) {
-            e = freeEntities.back();
-            freeEntities.pop_back();
-            alive[e] = true;
-        }
-        else {
-            e = entityMasks.size();
-            entityMasks.emplace_back(std::vector<bool>{false});
-            alive.push_back(true);
-        }
-        return e;
-    }
-
-    bool IsAlive(entity e) const {
-        return e < alive.size() && alive[e];
-    }
-
-    template<typename Tcomponent>
-    void RemoveComponent(entity e) {
-        size_t id = GetComponentID<Tcomponent>();
-        if (e < entityMasks.size() && id < entityMasks[e].size()) {
-            entityMasks[e][id] = false;
-        }
-    }
-
-    // remove entities? possibly not necessary since users will be creating entities on their own
-
-    // Add component to entity e
-    template<typename Tcomponent>
-    Tcomponent& AddComponent(entity e) {
-        size_t id = GetComponentID<Tcomponent>();
-        auto& mask = entityMasks[e];
-        if (mask.size() <= id)
-            mask.resize(id + 1, false);
-        mask[id] = true;
-        return *(Tcomponent*)GetStorage<Tcomponent>().GetOrAllocate(e);
-    }
-
-    // Get component from entity e
-    template<typename Tcomponent>
-    Tcomponent& GetComponent(entity e) {
-        size_t id = GetComponentID<Tcomponent>();
-        assert(HasComponent<Tcomponent>(e));
-        return *(Tcomponent*)GetStorage<Tcomponent>().Get(e);
-    }
-
-    // Check if entity e has component
-    template<typename Tcomponent>
-    bool HasComponent(entity e) {
-        size_t id = GetComponentID<Tcomponent>();
-        return entityMasks.size() > e && entityMasks[e].size() > id && entityMasks[e][id];
-    }
-};
-
-// Basic hierarchy for scene trees, allowing for parent, children, and sibling entities.
-struct Hierarchy {
-    entity parent = NULL_ENTITY;
-    entity firstChild = NULL_ENTITY;
-    entity prevSibling = NULL_ENTITY;
-    entity nextSibling = NULL_ENTITY;
-};
-
 void removeParent(Context& ctx, entity child)
 {
-    //Only operate on an entity that has a hierarchy component
     if (!ctx.HasComponent<Hierarchy>(child)) return;
 
     auto& childHierarchy = ctx.GetComponent<Hierarchy>(child);
@@ -127,7 +15,6 @@ void removeParent(Context& ctx, entity child)
     entity prevSibling = childHierarchy.prevSibling;
     entity nextSibling = childHierarchy.nextSibling;
 
-    // connect next and prev siblings
     if (prevSibling != NULL_ENTITY)
     {
         ctx.GetComponent<Hierarchy>(prevSibling).nextSibling = nextSibling;
@@ -137,7 +24,6 @@ void removeParent(Context& ctx, entity child)
         ctx.GetComponent<Hierarchy>(parent).firstChild = nextSibling;
     }
 
-    // connect prev and next (backwards!)
     if (nextSibling != NULL_ENTITY)
     {
         ctx.GetComponent<Hierarchy>(nextSibling).prevSibling = prevSibling;
@@ -150,25 +36,23 @@ void removeParent(Context& ctx, entity child)
 
 void setParent(Context& ctx, entity child, entity parent)
 {
-    if (child == parent) return; // Dont let a child be it's own parent (grandfather paradox? father paradox?)
+    if (child == parent) return;
 
     for (entity p = parent; p != NULL_ENTITY; )
     {
-        if (p == child) return; //Uncle paradox maybe?
+        if (p == child) return;
         p = ctx.HasComponent<Hierarchy>(p) ? ctx.GetComponent<Hierarchy>(p).parent : NULL_ENTITY;
     }
 
-    // Make sure child and parent have hierarchy component
     if (!ctx.HasComponent<Hierarchy>(child)) ctx.AddComponent<Hierarchy>(child);
-    if (!ctx.HasComponent<Hierarchy>(parent)) ctx.AddComponent<Hierarchy>(parent);
-
-    // Removes the current parent from child, if child currently has a parent
     removeParent(ctx, child);
+
+    if (parent == NULL_ENTITY) return;
+    if (!ctx.HasComponent<Hierarchy>(parent)) ctx.AddComponent<Hierarchy>(parent);
 
     auto& parentHierarchy = ctx.GetComponent<Hierarchy>(parent);
     auto& childHierarchy = ctx.GetComponent<Hierarchy>(child);
 
-    // Places new entites at the front of the list
     entity oldFirstChild = parentHierarchy.firstChild;
     childHierarchy.parent = parent;
     childHierarchy.prevSibling = NULL_ENTITY;
@@ -188,7 +72,6 @@ void destroyEntity(Context& ctx, entity e) {
     if (ctx.HasComponent<Hierarchy>(e)) {
         removeParent(ctx, e);
 
-        // Recursively destroy children
         entity child = ctx.GetComponent<Hierarchy>(e).firstChild;
         while (child != NULL_ENTITY) {
             entity next = ctx.GetComponent<Hierarchy>(child).nextSibling;
@@ -201,30 +84,6 @@ void destroyEntity(Context& ctx, entity e) {
     ctx.alive[e] = false;
     ctx.freeEntities.push_back(e);
 }
-
-
-/***************************************************************
-*
-*
-*       Generic components/systems for graphics use
-*           (Users may still make their own entities/components
-*
-****************************************************************/
-
-struct Transform {
-    float4x4 local = math::identity4x4();
-    float4x4 world = math::identity4x4();
-};
-
-struct Model {
-    GpuCpuRange<CubeVertex> vertices{};
-    GpuCpuRange<uint16_t> indices{};
-    uint32_t indexCount = 0;
-    IndexType indexType = IndexType::uint16_t;
-    PSO* pso = nullptr; // lets different models use different shaders
-};
-
-
 
 void UpdateTransformsRecursive(Context& ctx, entity e, const float4x4& parentWorld) {
     float4x4 world = parentWorld;
@@ -246,7 +105,6 @@ void UpdateAllTransforms(Context& ctx) {
     const float4x4 identity = math::identity4x4();
     for (entity e = 0; e < ctx.entityMasks.size(); ++e) {
         if (!ctx.IsAlive(e)) continue;
-        // Start only from root entities (no Hierarchy, or parent == NULL_ENTITY)
         if (!ctx.HasComponent<Hierarchy>(e) || ctx.GetComponent<Hierarchy>(e).parent == NULL_ENTITY) {
             UpdateTransformsRecursive(ctx, e, identity);
         }
@@ -273,20 +131,6 @@ void RenderModels(Context& ctx, CommandBuffer* commands, BumpAllocator& frameDat
         drawIndexed(commands, root.gpu, gpu_range(model.indices), model.indexType, model.indexCount);
     }
 }
-
-
-/***********************************************
-*
-*
-*       Scene Hierarchies
-*
-*
-***********************************************/
-
-struct Scene {
-    Context ctx;
-    entity root = NULL_ENTITY;
-};
 
 Scene createScene(const GpuCpuRange<CubeVertex>& cubeVerts,
     const GpuCpuRange<uint16_t>& cubeInds,
