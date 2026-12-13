@@ -11,6 +11,7 @@ struct MeshVertex
 {
 	glm::vec3 position{ 0.0f }; // Vertex coordinates
 	glm::vec3 normal{ 0.0f }; // Surface direction
+	glm::vec2 uv{ 0.0f }; // Texture coordinates for future texture support
 };
 
 // Stores the geometry of an imported mesh

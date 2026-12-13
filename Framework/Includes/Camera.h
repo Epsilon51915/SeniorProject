@@ -21,7 +21,8 @@
 
 // Camera implementation reference:
 // https://www.youtube.com/watch?v=JcLHExXet3w&t=602s Suraj Sharma - OpenGL / C++ 3D Tutorial 39 - Camera class (PART 1)
-// https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Camera_Transformations/04_camera_implementation.htmlVulkan Documentation - Camera & Transformations: Camera Implementation
+// https://docs.vulkan.org/tutorial/latest/Building_a_Simple_Engine/Camera_Transformations/04_camera_implementation.html 
+// Vulkan Documentation - Camera & Transformations: Camera Implementation
 // GLM - OpenGL Mathematics, Liscensed under the MIT liscense
 // https://github.com/g-truc/glm
 // Khronos Vulkan Tutorial
@@ -34,6 +35,17 @@
 #include <glm/ext/matrix_transform.hpp>
 // glm::perspective
 #include <glm/ext/matrix_clip_space.hpp>
+
+// Enum class for keyboard control directions
+enum class CameraMovement
+{
+	FORWARD,
+	LEFT,
+	RIGHT,
+	BACKWARD,
+	UP,
+	DOWN
+};
 
 // vec3 -> 3D positions and directions, (Cooridinate system)
 // vectors that are needed for cooridinates, upReference -> relative to the world
@@ -96,6 +108,31 @@ public:
 		updateCamVecs();
 	}
 
+	// Keyboard controls for moving the camera
+	void processKeyboard(CameraMovement direction, float deltaTime) {
+		float velocity = moveSpeed * deltaTime;
+		switch (direction) {
+		case CameraMovement::FORWARD:
+			position += front * velocity;
+			break;
+		case CameraMovement::BACKWARD:
+			position -= front * velocity;
+			break;
+		case CameraMovement::LEFT:
+			position -= right * velocity;
+			break;
+		case CameraMovement::RIGHT:
+			position += right * velocity;
+			break;
+		case CameraMovement::UP:
+			position += up * velocity;
+			break;
+		case CameraMovement::DOWN:
+			position -= up * velocity;
+			break;
+		}
+	}
+
 // Vertex coordinates as seen from the camera's perspective
 // float, euler angles for mouse input and transformations. No roll cause no inentions for that use but maybe later.
 // Mouse input for later development.
@@ -129,16 +166,4 @@ private:
 		right = glm::normalize(glm::cross(front, upReference));
 		up = glm::normalize(glm::cross(right, front));
 	}
-};
-
-// TODO: Place above class for when functions need to call in processKeyboard
-// Defining an Enum class for future development of camera directions 
-enum class CameraMovement
-{
-	FORWARD,
-	LEFT,
-	RIGHT,
-	BACKWARD,
-	UP,
-	DOWN
 };

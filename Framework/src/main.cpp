@@ -3,13 +3,12 @@
 
 #include <main.h>
 #include <ModelLoader.h>
-
+#include <Camera.h>
 
 using namespace core;
 
 // Global variables for mouse handling
 // Forward declarations
-Camera camera;
 registry ECS;
 float lastX = 0.0f, lastY = 0.0f;
 bool firstMouse = true;
@@ -53,6 +52,9 @@ TEST_CASE("Testing Model Loading")
 	}
 	CHECK(totalIndices == 18); // Pyramid contains 6 trinagles along with 3 indices each
 }
+// Initial camera position and viewing angles
+Camera camera(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, -31.0f);
+
 int main(int argc, char** argv) {
 	doctest::Context context;
 
@@ -115,7 +117,7 @@ void createWindow()
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	window = glfwCreateWindow(1280, 720, "Framework", NULL, NULL);
 	// Set up input callbacks and captures the cursor for camera controls
-	//glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 	glfwSetCursorPosCallback(window, mouseCallback);
 	//TODO: glfwSetScrollCallback(window, scrollCallback);
 
@@ -221,6 +223,9 @@ void mainLoop(const std::string& modelPath)
 
 	//memcpy();
 
+	// Tracks the previous frame time for delta time calculations
+	double lastFrame = glfwGetTime();
+
 	while (!glfwWindowShouldClose(window))
 	{
 		glfwPollEvents();
@@ -230,6 +235,25 @@ void mainLoop(const std::string& modelPath)
 		glm::vec3 f = camera.getFront();
 		printf("Position: %.2f, %.2f, %.2f | Front:  %.2f, %.2f, %.2f \n", p.x, p.y, p.z, f.x, f.y, f.z);
 		*/
+
+		// Calculates the time between frames
+		double currentFrame = glfwGetTime();
+		float deltaTime = static_cast<float>(currentFrame - lastFrame);
+		lastFrame = currentFrame;
+
+		// Keyboard input processing for camera translation
+		if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::FORWARD, deltaTime);
+		if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::BACKWARD, deltaTime);
+		if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::LEFT, deltaTime);
+		if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::RIGHT, deltaTime);
+		if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::UP, deltaTime);
+		if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
+			camera.processKeyboard(CameraMovement::DOWN, deltaTime);
 
 		//Esc to quit now since cursor is now captured for camera
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -277,13 +301,23 @@ void mainLoop(const std::string& modelPath)
 		
 		bindPSO(commands, trianglePSO);
 
+		// Gets the camera's position and viewing direction
+		glm::vec3 position = camera.getPosition();
+		glm::vec3 target = position + camera.getFront();
+		// Updates camera view at each frame
+		const float4x4 view = math::look_at_rh({ .x = position.x, .y = position.y, .z = position.z }, { .x = target.x, .y = target.y, .z = target.z },
+		{ .x = 0.0f, .y = 1.0f, .z = 0.0f });
+
 		float4x4 projection = math::perspective_rh_zo(45.0f * pi / 180.0f,
 			float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
+		projection[1][1] *= -1.0f; // Corrects Vulkan's inverted Y-axis
+
 		const GpuCpuRange<CubeRootArguments> root = frameData.allocate<CubeRootArguments>();
 		// Set the root arguments for the shader
 		*root.cpu = {
 			.vertices = vertexAllocation.gpu,
-			.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)),
+		//	.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)), (original method)
+			.transform = projection * view, // Now uses just the camera's current view
 		};
 		
 		// drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count); (original method)
