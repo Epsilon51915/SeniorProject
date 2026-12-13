@@ -44,6 +44,25 @@ This is how the current libraries are linked, and where you will add another lib
 **NOTE:** Vulkan is installed seperately with the VulkanSDK from LunarG. The CMakeLists.txt is configured for that.
 **NOTE:** Ensure when running that command line is within the project directory, specifically where the vcpkg.json files are located
 
+## External model loading
+The framework supports importing and rendering Wavefront object files using the Assimp model importing library.
+Users are able to specify a model through the command line without modifying source code or recompiling.
+
+### Loading a model
+After building the framework. Open the Developer PowerShell and navigate to the executable directory:
+```bash
+cd Framework/out/build/x64-debug/src
+```
+Then to render the default model:
+```bash
+.\Framework.exe
+```
+Or, to render a specific model:
+```bash
+.\Framework.exe --model="../../../../Assets/teapot.obj"
+```
+Also, users are able to load models outside the project directory.
+
 ## Troubleshooting
 If CMake isn't compiling the project:
 1. Restart PC after changing environment variables(sometimes helps)
