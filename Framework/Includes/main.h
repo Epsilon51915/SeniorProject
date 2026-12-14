@@ -12,6 +12,14 @@
 #include <RootPointer.h>
 #include <BumpAlloc.hpp>
 #include <Math.hpp>
+#include <optional>
+
+constexpr float pi = 3.14159265358979323846f;
+constexpr uint64_t dataHeapSize = 1024 * 1024;
+constexpr float radiansPerFrame = 4.0f * pi / 180.0f;
+
+
+void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 
 struct Renderer {
 	GLFWwindow* window = nullptr;
@@ -236,6 +244,3 @@ struct UniformBufferObject
 
 GLFWwindow* window;
 
-constexpr float pi = 3.14159265358979323846f;
-constexpr uint64_t dataHeapSize = 1024 * 1024;
-constexpr float radiansPerFrame = 4.0f * pi / 180.0f;

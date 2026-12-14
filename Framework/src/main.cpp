@@ -3,14 +3,13 @@
 
 #include <main.h>
 
-#include <optional>
+
 
 // Global variables for mouse handling
 // Forward declarations
 Camera camera;
 float lastX = 0.0f, lastY = 0.0f;
 bool firstMouse = true;
-void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 
 using namespace core;
 
@@ -73,9 +72,12 @@ int main(int argc, char** argv) {
 		model.indexCount = cube_index_count;
 		model.pso = app.defaultPSO;
 
+		setPosition(ecs, cube, { 0.0f, 1.0f, 0.0f });
+		setScale(ecs, cube, { 0.5f, 0.5f, 0.5f });
+
 		// Send that ECS to the renderer to render the entities!
 		app.run(ecs, [&](Context& ctx, uint64_t frameIndex) {
-			ctx.GetComponent<Transform>(cube).local = math::rotation_y(radiansPerFrame * float(frameIndex));
+			//setRotation(ctx, cube, { 0.0f, radiansPerFrame * float(frameIndex), 0.0f });
 			});
 
 		app.cleanup();

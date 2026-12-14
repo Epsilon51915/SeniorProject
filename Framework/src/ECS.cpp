@@ -89,6 +89,15 @@ void UpdateTransformsRecursive(Context& ctx, entity e, const float4x4& parentWor
     float4x4 world = parentWorld;
     if (ctx.HasComponent<Transform>(e)) {
         auto& t = ctx.GetComponent<Transform>(e);
+        if (t.dirty) {
+            const float4x4 T = math::translation(t.position);
+            const float4x4 R = math::rotation_z(t.rotation.z)
+                * math::rotation_y(t.rotation.y)
+                * math::rotation_x(t.rotation.x);
+            const float4x4 S = math::scale(t.scale);
+            t.local = T * R * S;
+            t.dirty = false;
+        }
         t.world = parentWorld * t.local;
         world = t.world;
     }
@@ -158,4 +167,35 @@ Scene createScene(const GpuCpuRange<CubeVertex>& cubeVerts,
     setParent(scene.ctx, childCube, parentCube);
 
     return scene;
+}
+
+// Base functions for model setup
+void setPosition(Context& ctx, entity e, float3 pos) {
+    auto& t = ctx.GetComponent<Transform>(e);
+    t.position = pos;
+    t.dirty = true;
+}
+
+void translate(Context& ctx, entity e, float3 delta) {
+    auto& t = ctx.GetComponent<Transform>(e);
+    t.position = t.position + delta;
+    t.dirty = true;
+}
+
+void setRotation(Context& ctx, entity e, float3 eulerRadians) {
+    auto& t = ctx.GetComponent<Transform>(e);
+    t.rotation = eulerRadians;
+    t.dirty = true;
+}
+
+void rotate(Context& ctx, entity e, float3 deltaRadians) {
+    auto& t = ctx.GetComponent<Transform>(e);
+    t.rotation = t.rotation + deltaRadians;
+    t.dirty = true;
+}
+
+void setScale(Context& ctx, entity e, float3 scale) {
+    auto& t = ctx.GetComponent<Transform>(e);
+    t.scale = scale;
+    t.dirty = true;
 }

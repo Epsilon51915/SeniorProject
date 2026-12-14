@@ -120,9 +120,15 @@ struct Hierarchy {
     entity nextSibling = NULL_ENTITY;
 };
 
+// Update transform struct with modifiable values
 struct Transform {
+    float3 position{ 0.0f, 0.0f, 0.0f };
+    float3 rotation{ 0.0f, 0.0f, 0.0f }; // Euler angles in radians (x, y, z)
+    float3 scale{ 1.0f, 1.0f, 1.0f };
+
     float4x4 local = math::identity4x4();
     float4x4 world = math::identity4x4();
+    bool dirty = true;
 };
 
 struct Model {
@@ -150,3 +156,9 @@ void RenderModels(Context& ctx, core::CommandBuffer* commands, core::BumpAllocat
 Scene createScene(const core::GpuCpuRange<CubeVertex>& cubeVerts,
     const core::GpuCpuRange<uint16_t>& cubeInds,
     uint32_t cubeIndexCount);
+
+void setPosition(Context& ctx, entity e, float3 pos);
+void translate(Context& ctx, entity e, float3 delta);
+void setRotation(Context& ctx, entity e, float3 eulerRadians);
+void rotate(Context& ctx, entity e, float3 deltaRadians);
+void setScale(Context& ctx, entity e, float3 scale);
