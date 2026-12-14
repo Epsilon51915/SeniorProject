@@ -58,8 +58,8 @@ Camera camera(glm::vec3(0.0f, 3.0f, 5.0f), glm::vec3(0.0f, 1.0f, 0.0f), -90.0f, 
 int main(int argc, char** argv) {
 	doctest::Context context;
 
-	// Default model if no ther model is specified
-	std::string modelPath = "assets/pyramid.obj";
+	// Default model if no other model is specified
+	std::string modelPath = "../../../../assets/teapot.obj";
 
 	std::vector<char*> testArgs; // Stores command line arguments that are intended for DocTest
 	testArgs.push_back(argv[0]); // Preserves executable name as the first argument
@@ -169,8 +169,9 @@ void mainLoop(const std::string& modelPath)
 
 	Device* device = createDevice({.window = window, .swapchainFormat = Format::bgra8_srgb }).newDevice;
 
-	std::vector<char> vertexShader = readShader("cube.vert.spv", "");
-	std::vector<char> fragmentShader = readShader("cube.frag.spv", "");
+	// Loads latest compiled shaders from build directory
+	std::vector<char> vertexShader = readShader("../Slang Shaders/shaders/cube.vert.spv", "");
+	std::vector<char> fragmentShader = readShader("../Slang Shaders/shaders/cube.frag.spv", "");
 
 	GraphicsPSODesc graphicsPSODesc;
 	graphicsPSODesc.vertex.code = vertexShader;
@@ -222,7 +223,8 @@ void mainLoop(const std::string& modelPath)
 	const float4x4 view = math::look_at_rh({ .x = 0.0f, .y = 3.0f, .z = 5.0f }, { .x = 0.0f, .y = 0.0f, .z = 0.0f }, { .x = 0.0f, .y = 1.0f, .z = 0.0f });
 
 	//memcpy();
-
+	// Default model color (pink)
+	float4 modelColor = { 1.0f, 0.0f, 0.5f, 1.0f}; 
 	// Tracks the previous frame time for delta time calculations
 	double lastFrame = glfwGetTime();
 
@@ -254,6 +256,48 @@ void mainLoop(const std::string& modelPath)
 			camera.processKeyboard(CameraMovement::UP, deltaTime);
 		if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
 			camera.processKeyboard(CameraMovement::DOWN, deltaTime);
+
+		// Keyboard input for changing model colors
+		if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS)
+		{
+			modelColor = { 1.0f, 0.0f, 0.0f, 1.0f }; // Red
+		}
+		if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS)
+		{
+			modelColor = { 0.0f, 1.0f, 0.0f, 1.0f }; // Green
+		}
+		if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS)
+		{
+			modelColor = { 0.0f, 0.0f, 1.0f, 1.0f }; // Blue
+		}
+		if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS)
+		{
+			modelColor = { 1.0f, 1.0f, 0.0f, 1.0f }; // Yellow
+		}
+		if (glfwGetKey(window, GLFW_KEY_5) == GLFW_PRESS)
+		{
+			modelColor = { 0.0f, 1.0f, 1.0f, 1.0f }; // Cyan
+		}
+		if (glfwGetKey(window, GLFW_KEY_6) == GLFW_PRESS)
+		{
+			modelColor = { 1.0f, 0.647f, 0.0f, 1.0f }; // Orange
+		}
+		if (glfwGetKey(window, GLFW_KEY_7) == GLFW_PRESS)
+		{
+			modelColor = { 0.502f, 0.0f, 0.502f, 1.0f }; // Purple
+		}
+		if (glfwGetKey(window, GLFW_KEY_8) == GLFW_PRESS)
+		{
+			modelColor = { 0.5f, 0.5f, 0.5f, 1.0f }; // Grey
+		}
+		if (glfwGetKey(window, GLFW_KEY_9) == GLFW_PRESS)
+		{
+			modelColor = { 0.647f, 0.165f, 0.165f, 1.0f }; // Brown
+		}
+		if (glfwGetKey(window, GLFW_KEY_0) == GLFW_PRESS)
+		{
+			modelColor = { 1.0f, 0.0f, 0.5f, 1.0f }; // Reset back to pink
+		}
 
 		//Esc to quit now since cursor is now captured for camera
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -318,6 +362,7 @@ void mainLoop(const std::string& modelPath)
 			.vertices = vertexAllocation.gpu,
 		//	.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)), (original method)
 			.transform = projection * view, // Now uses just the camera's current view
+			.modelColor = modelColor, // Passes the selected color to the GPU
 		};
 		
 		// drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count); (original method)
