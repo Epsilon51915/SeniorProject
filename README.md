@@ -48,7 +48,7 @@ This is how the current libraries are linked, and where you will add another lib
 The framework supports importing and rendering Wavefront object files using the Assimp model importing library.
 Users are able to specify a model through the command line without modifying source code or recompiling.
 
-### Loading a model
+### Loading a model:
 After building the framework. Open the Developer PowerShell and navigate to the executable directory:
 ```bash
 cd Framework/out/build/x64-debug/src
@@ -62,6 +62,30 @@ Or, to render a specific model:
 .\Framework.exe --model="../../../../Assets/teapot.obj"
 ```
 Also, users are able to load models outside the project directory.
+
+## Camera & color controls
+The framework has an integrated camera and dynamic color controls.
+This allows users to interact with the rendered scene in real time.
+
+### Camera controls:
+- W == Forward
+- A == Left
+- S == Backwards
+- D == Right
+- Spacebar == Up
+- Left control == Down.
+
+### Color controls:
+- 1 == Red
+- 2 == Green
+- 3 == Blue
+- 4 == Yellow
+- 5 == Cyan
+- 6 == Orange
+- 7 == Purple
+- 8 == Grey
+- 9 == Brown
+- 0 == Reset back to original color (pink)
 
 ## Troubleshooting
 If CMake isn't compiling the project:
