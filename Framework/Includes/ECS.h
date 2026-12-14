@@ -137,6 +137,7 @@ struct Model {
     uint32_t indexCount = 0;
     core::IndexType indexType = core::IndexType::uint16_t;
     core::PSO* pso = nullptr;
+    float4 color{ 1.0f, 0.0f, 1.0f, 1.0f };
 };
 
 struct Scene {
@@ -162,3 +163,4 @@ void translate(Context& ctx, entity e, float3 delta);
 void setRotation(Context& ctx, entity e, float3 eulerRadians);
 void rotate(Context& ctx, entity e, float3 deltaRadians);
 void setScale(Context& ctx, entity e, float3 scale);
+void setColor(Context& ctx, entity e, float4 color);

@@ -75,9 +75,60 @@ int main(int argc, char** argv) {
 		setPosition(ecs, cube, { 0.0f, 1.0f, 0.0f });
 		setScale(ecs, cube, { 0.5f, 0.5f, 0.5f });
 
+		float x = 1.0f, y = 0.0f, z = 0.0f;
+		float ypos = 0.0f;
+		int up = 0;
+		bool goUp = true;
+		setColor(ecs, cube, { x, y, z, 1.0f });
 		// Send that ECS to the renderer to render the entities!
 		app.run(ecs, [&](Context& ctx, uint64_t frameIndex) {
-			//setRotation(ctx, cube, { 0.0f, radiansPerFrame * float(frameIndex), 0.0f });
+			setRotation(ctx, cube, { 0.0f, radiansPerFrame * float(frameIndex), 0.0f });
+			if (up == 0)
+			{
+				x -= 0.01f;
+				y += 0.01f;
+				if (y >= 0.99f)
+				{
+					up = 1;
+				}
+			}
+			else if (up == 1)
+			{
+				y -= 0.01f;
+				z += 0.01f;
+				if (z >= 0.99f)
+				{
+					up = 2;
+				}
+			}
+			else if (up == 2)
+			{
+				z -= 0.01f;
+				x += 0.01f;
+				if (x >= 0.99f)
+				{
+					up = 0;
+				}
+			}
+			setColor(ctx, cube, { x, y, z, 1.0f });
+
+			if (goUp)
+			{
+				ypos += 0.01f;
+				if (ypos > 1.0f)
+				{
+					goUp = false;
+				}
+			}
+			else
+			{
+				ypos -= 0.01f;
+				if (ypos <= 0.0f)
+				{
+					goUp = true;
+				}
+			}
+			setPosition(ctx, cube, { 0.0f, y, 0.0f });
 			});
 
 		app.cleanup();

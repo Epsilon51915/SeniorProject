@@ -135,6 +135,7 @@ void RenderModels(Context& ctx, CommandBuffer* commands, BumpAllocator& frameDat
         *root.cpu = {
             .vertices = model.vertices.gpu,
             .transform = viewProj * transform.world,
+            .color = model.color,
         };
 
         drawIndexed(commands, root.gpu, gpu_range(model.indices), model.indexType, model.indexCount);
@@ -198,4 +199,8 @@ void setScale(Context& ctx, entity e, float3 scale) {
     auto& t = ctx.GetComponent<Transform>(e);
     t.scale = scale;
     t.dirty = true;
+}
+
+void setColor(Context& ctx, entity e, float4 color) {
+    ctx.GetComponent<Model>(e).color = color;
 }
