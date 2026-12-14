@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
 					goUp = true;
 				}
 			}
-			setPosition(ctx, cube, { 0.0f, y, 0.0f });
+			setPosition(ctx, cube, { 0.0f, ypos, 0.0f });
 			});
 
 		app.cleanup();
