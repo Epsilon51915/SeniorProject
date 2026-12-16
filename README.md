@@ -64,7 +64,7 @@ Or, to render a specific model:
 Also, users are able to load models outside the project directory.
 
 ## Camera, color, and brightness controls
-The framework has an integrated camera and dynamic color controls.
+The framework has an integrated camera, dynamic color controls, and dynamic brightness controls.
 This allows users to interact with the rendered scene in real time.
 
 ### Camera controls:
