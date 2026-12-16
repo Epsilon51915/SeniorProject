@@ -63,7 +63,7 @@ Or, to render a specific model:
 ```
 Also, users are able to load models outside the project directory.
 
-## Camera & color controls
+## Camera, color, and brightness controls
 The framework has an integrated camera and dynamic color controls.
 This allows users to interact with the rendered scene in real time.
 
@@ -86,6 +86,11 @@ This allows users to interact with the rendered scene in real time.
 - 8 == Grey
 - 9 == Brown
 - 0 == Reset back to original color (pink)
+
+### Brightness controls:
+- Up arrow key = brightness up
+- Down arrow key = brightness down
+- Left arrow key = reset brightness
 
 ## Troubleshooting
 If CMake isn't compiling the project:
