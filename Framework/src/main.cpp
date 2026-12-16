@@ -223,8 +223,9 @@ void mainLoop(const std::string& modelPath)
 	const float4x4 view = math::look_at_rh({ .x = 0.0f, .y = 3.0f, .z = 5.0f }, { .x = 0.0f, .y = 0.0f, .z = 0.0f }, { .x = 0.0f, .y = 1.0f, .z = 0.0f });
 
 	//memcpy();
-	// Default model color (pink)
-	float4 modelColor = { 1.0f, 0.0f, 0.5f, 1.0f}; 
+	// Default model color (pink), Default brightness
+	float4 modelColor = { 1.0f, 0.0f, 0.5f, 1.0f};
+	float brightness = { 1.0f }; 
 	// Tracks the previous frame time for delta time calculations
 	double lastFrame = glfwGetTime();
 
@@ -299,6 +300,20 @@ void mainLoop(const std::string& modelPath)
 			modelColor = { 1.0f, 0.0f, 0.5f, 1.0f }; // Reset back to pink
 		}
 
+		// Increase/Decrease brightness and reset
+		if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+		{
+			brightness += 0.05f;
+		}
+		if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+		{
+			brightness -= 0.05f;
+		}
+		if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+		{
+			brightness = 1.0f;
+		}
+
 		//Esc to quit now since cursor is now captured for camera
 		if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 		{
@@ -363,6 +378,7 @@ void mainLoop(const std::string& modelPath)
 		//	.transform = projection * view * math::rotation_y(radiansPerFrame * float(frameIndex++)), (original method)
 			.transform = projection * view, // Now uses just the camera's current view
 			.modelColor = modelColor, // Passes the selected color to the GPU
+			.brightness = brightness, // Passes brightness changes to the GPU
 		};
 		
 		// drawIndexed(commands, root.gpu, gpu_range(indexAllocation), IndexType::uint16_t, cube_index_count); (original method)
