@@ -7,6 +7,14 @@
     {
       "name": "glm",
       "version>=": "1.0.3"
+    },
+    "doctest",
+    "assimp"
+  ],
+  "overrides": [
+    {
+      "name": "kubazip",
+      "version": "0.3.15#1"
     }
   ]
 }

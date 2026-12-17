@@ -1,0 +1,1 @@
+add_executable(Framework "main.cpp" "BumpAlloc.cpp" "ECS.cpp" "RenderCoreV2.cpp" "ModelLoader.cpp")

@@ -44,6 +44,54 @@ This is how the current libraries are linked, and where you will add another lib
 **NOTE:** Vulkan is installed seperately with the VulkanSDK from LunarG. The CMakeLists.txt is configured for that.
 **NOTE:** Ensure when running that command line is within the project directory, specifically where the vcpkg.json files are located
 
+## External model loading
+The framework supports importing and rendering Wavefront object files using the Assimp model importing library.
+Users are able to specify a model through the command line without modifying source code or recompiling.
+
+### Loading a model:
+After building the framework. Open the Developer PowerShell and navigate to the executable directory:
+```bash
+cd Framework/out/build/x64-debug/src
+```
+Then to render the default model:
+```bash
+.\Framework.exe
+```
+Or, to render a specific model:
+```bash
+.\Framework.exe --model="../../../../Assets/teapot.obj"
+```
+Also, users are able to load models outside the project directory.
+
+## Camera, color, and brightness controls
+The framework has an integrated camera, dynamic color controls, and dynamic brightness controls.
+This allows users to interact with the rendered scene in real time.
+
+### Camera controls:
+- W == Forward
+- A == Left
+- S == Backwards
+- D == Right
+- Spacebar == Up
+- Left control == Down.
+
+### Color controls:
+- 1 == Red
+- 2 == Green
+- 3 == Blue
+- 4 == Yellow
+- 5 == Cyan
+- 6 == Orange
+- 7 == Purple
+- 8 == Grey
+- 9 == Brown
+- 0 == Reset back to original color (pink)
+
+### Brightness controls:
+- Up arrow key = brightness up
+- Down arrow key = brightness down
+- Left arrow key = reset brightness
+
 ## Troubleshooting
 If CMake isn't compiling the project:
 1. Restart PC after changing environment variables(sometimes helps)

@@ -14,9 +14,12 @@
   "ExpandedNodes": [
     "",
     "\\cmake",
-    "\\Framework",
-    "\\Slang Shaders"
+    "\\Includes",
+    "\\out",
+    "\\out\\build",
+    "\\Slang Shaders",
+    "\\src"
   ],
-  "SelectedNode": "\\vcpkg-configuration.json",
+  "SelectedNode": "\\Includes\\RenderCoreV2.hpp",
   "PreviewInSolutionExplorer": false
 }
