@@ -7,7 +7,16 @@
 *	Unlike in noapi, it is assumed we want to present something. As such, any checks for an existing surface, or presentation value, have been removed or replaced
 *	TODO: Create a documentation.readme so we can begin cataloging new changes/features for future reference
 *	TODO: Properly apply inline/unnamed namespaces: https://www.learncpp.com/cpp-tutorial/unnamed-and-inline-namespaces/
-*   TODO: Add bufferMap{} variable to device struct, and initialize it in createDevice()
+*	TODO: Implement Synchronization2, noapi relies on Synchro1 which sucks and is annoying
+*	TODO: GLM -> noapi::math connection/inbetween?
+*	TODO: Memory leaks, partly due to nonsense I did on my laptop I think
+*	TODO: Vulkan Validation is yelling about some best practices, fix those soon
+*	NOTE: bareMinMode is around ~50% in, if needed go ahead and add the rest
+*	TODO: For things sourced directly from https://github.com/sebbbi/NoGraphicsAPI/tree/main, some of my reverse-engineering made bad code
+*		So fix things like naming, structure, bareMinMode, and other method implementation. Some methods are undefined and my commenting is TERRIBLE.
+*	TODO: Some skeleton code for *shuders* bindful methods and PushConstants are in, if needed they can be put in somewhat easily.
+*	TODO: createRasterBareMin is acting up and caused crashed, commented out for now but fix if somebody needs it
+*	TODO: Fix all TODOS!
 */
 
 #define VULKAN_HPP_NO_CONSTRUCTORS

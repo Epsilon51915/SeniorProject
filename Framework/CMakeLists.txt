@@ -54,3 +54,7 @@ target_link_libraries("Framework" PRIVATE VulkanCppModule glfw glm::glm doctest:
 
 # Tests model obj file
 configure_file(Assets/pyramid.obj src/assets/pyramid.obj COPYONLY)
+
+set_target_properties(Framework PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:Framework>"
+)

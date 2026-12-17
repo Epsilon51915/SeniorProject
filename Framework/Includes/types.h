@@ -1,5 +1,10 @@
 #pragma once
 
+/*
+*	Sourced from: https://github.com/sebbbi/NoGraphicsAPI/blob/main/include/NoGraphicsAPI/types.h
+*	Not really used... anywhere? I believe? But I bet SOMETHING relies on it other than ShaderTypes.h
+*/
+
 #include <limits.h>
 #include <stddef.h>
 

@@ -18,4 +18,11 @@ Compile_Slang(${fragment_code} ${shader} fragmentMain fragment
 add_custom_target(CubeShaders ALL DEPENDS "${vertex_code}" "${fragment_code}")
 if(TARGET Framework)
   add_dependencies(Framework CubeShaders)
+  add_custom_command(TARGET CubeShaders POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${vertex_code}"
+          "${fragment_code}"
+          "$<TARGET_FILE_DIR:Framework>"
+      COMMENT "Copying compiled SPIR-V shaders to Framework output directory"
+  )
 endif()

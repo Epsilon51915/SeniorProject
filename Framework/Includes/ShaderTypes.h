@@ -1,5 +1,11 @@
 #pragma once
 
+/*
+*	Sourced from: https://github.com/sebbbi/NoGraphicsAPI/blob/main/utility/include/NoGraphicsAPIUtility/shader_types.h
+*	NOTE: If something for having glm work with shaders is needed it probably happens here
+*/
+
+
 #if defined(__SLANG__)
 
 // Slang already provides float[2-4], int[2-4], uint[2-4], bool[2-4],

@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three Halves of a Whole Cheatsheet</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --surface-alt: #fafafa;
+      --border: #dcdcdc;
+      --text: #222222;
+      --text-muted: #5f6368;
+      --code-bg: #f8f9fa;
+      --code-hover: #eef4ff;
+      --kw: #005cc5;
+      --type: #6f42c1;
+      --fn: #b31d28;
+      --comment: #22863a;
+      --str: #032f62;
+      --accent: #d9383a;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    body.dark {
+      --bg: #16181d;
+      --surface: #1e2128;
+      --surface-alt: #252932;
+      --border: #333844;
+      --text: #e6e8ec;
+      --text-muted: #9aa0a6;
+      --code-bg: #1a1d23;
+      --code-hover: #262c38;
+      --kw: #79b8ff;
+      --type: #b392f0;
+      --fn: #f97583;
+      --comment: #85e89d;
+      --str: #9ecbff;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    /* Header (raylib cheatsheet style) */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo-box {
+      width: 64px;
+      height: 64px;
+      border: 4px solid var(--text);
+      background: #f5f5f5;
+      color: #111111;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 5px 6px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .hero p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn:hover {
+      background: var(--code-hover);
+      border-color: var(--kw);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      opacity: 0.92;
+    }
+
+    /* Sticky toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 64px 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--code-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--kw);
+    }
+
+    .search-hint {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      pointer-events: none;
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .pill.active {
+      background: var(--text);
+      color: var(--surface);
+      border-color: var(--text);
+    }
+
+    /* Module blocks (raylib cheatsheet style) */
+    .module-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .module-header {
+      width: 100%;
+      border: none;
+      border-left: 6px solid var(--mod-color, #444);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 11px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .module-header:hover {
+      background: var(--code-hover);
+    }
+
+    .module-meta {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .module-body {
+      border-top: 1px solid var(--border);
+      padding: 8px 0;
+    }
+
+    .module-body.collapsed {
+      display: none;
+    }
+
+    .subhead {
+      padding: 8px 16px 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .fn-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 6px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+
+    .fn-row:hover {
+      background: var(--code-hover);
+      border-left-color: var(--mod-color, var(--kw));
+    }
+
+    .fn-sig {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .fn-comment {
+      color: var(--comment);
+      font-size: 12.5px;
+    }
+
+    .fn-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      white-space: nowrap;
+    }
+
+    .tok-ret { color: var(--type); font-weight: 600; }
+    .tok-name { color: var(--fn); font-weight: 700; }
+    .tok-param { color: var(--kw); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Modal / Detail Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--mod-color, var(--accent));
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--fn);
+      word-break: break-word;
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 10px 0 14px;
+    }
+
+    .modal h3 {
+      margin: 14px 0 6px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+    }
+
+    .param-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+
+    .param-list li {
+      margin-bottom: 4px;
+    }
+
+    .param-list code {
+      font-family: var(--font-mono);
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 12.5px;
+    }
+
+    .modal-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .view-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .view-tab + .view-tab {
+      border-left: 1px solid var(--border);
+    }
+
+    .view-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .demo-page {
+      display: none;
+    }
+
+    .demo-page.active {
+      display: block;
+    }
+
+    .demo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 6px solid #107c10;
+      box-shadow: var(--shadow);
+    }
+
+    .demo-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .demo-head h2 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 16px;
+    }
+
+    .demo-head p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .demo-refs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .demo-ref-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--fn);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .demo-ref-btn:hover {
+      background: var(--code-hover);
+      border-color: var(--kw);
+    }
+
+    .code-table {
+      overflow-x: auto;
+      padding: 10px 0;
+      background: var(--code-bg);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .code-line {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      padding: 1px 16px 1px 0;
+      white-space: pre;
+    }
+
+    .code-line:hover {
+      background: var(--code-hover);
+    }
+
+    .code-line.ecs-highlight {
+      border-left: 3px solid #107c10;
+      background: rgba(16, 124, 16, 0.06);
+    }
+
+    .code-line.ecs-highlight:hover {
+      background: var(--code-hover);
+    }
+
+    .code-line.doctest-hidden {
+      display: none;
+    }
+
+    .ln {
+      text-align: right;
+      padding-right: 12px;
+      color: var(--text-muted);
+      user-select: none;
+      opacity: 0.7;
+    }
+
+    .lc-comment {
+      color: var(--comment);
+    }
+
+    @media (max-width: 760px) {
+      .fn-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 9px 14px;
+      }
+      .fn-badge {
+        justify-self: start;
+      }
+    }
+  </style>
+</head>
+<body class = "dark">
+  <div class="container">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo-box">ecs</div>
+        <div>
+          <h1>Three Halves of a Whole Cheatsheet</h1>
+          <p>Quick reference for the C++20 Entity Component System, Scene Hierarchy, Transforms, and Vulkan Model Rendering</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <div class="view-tabs" role="tablist" aria-label="Page view">
+          <button class="view-tab active" id="tabCheatsheet" type="button" role="tab" aria-selected="true">Cheatsheet</button>
+          <button class="view-tab" id="tabDemo" type="button" role="tab" aria-selected="false">Demo: main.cpp</button>
+        </div>
+        <button class="btn" id="toggleAllBtn" type="button">Collapse All</button>
+        <button class="btn" id="themeBtn" type="button">Light Mode</button>
+      </div>
+    </header>
+
+    <section class="toolbar" id="cheatsheetToolbar" aria-label="Search and filter API">
+      <div class="toolbar-top">
+        <div class="search-wrap">
+          <input id="searchInput" class="search-input" type="text" placeholder="Search functions, structs, or descriptions..." aria-label="Search API" />
+          <span class="search-hint">Press /</span>
+        </div>
+        <span class="stats" id="statsLabel">0 / 0 items</span>
+      </div>
+      <div class="pills" id="filterPills"></div>
+    </section>
+
+    <main id="cheatsheetRoot"></main>
+
+    <section class="demo-page" id="demoPage" aria-label="Annotated main.cpp ECS demo">
+      <div class="demo-card">
+        <div class="demo-head">
+          <div>
+            <h2>Example: main.cpp — Rotating, Color-Cycling &amp; Bobbing Cube</h2>
+            <p>Line-by-line walkthrough showing how Renderer, Context, entities, components, and per-frame systems work together.</p>
+          </div>
+          <div class="demo-actions">
+            <button class="btn" id="toggleDoctestBtn" type="button">Hide Doctest Boilerplate</button>
+            <button class="btn primary" id="copyDemoBtn" type="button">Copy Code</button>
+          </div>
+        </div>
+        <div class="demo-refs">
+          <span>Functions used:</span>
+          <button class="demo-ref-btn" data-open-fn="Renderer::init" type="button">Renderer::init</button>
+          <button class="demo-ref-btn" data-open-fn="Context::CreateEntity" type="button">CreateEntity</button>
+          <button class="demo-ref-btn" data-open-fn="Context::AddComponent<Tcomponent>" type="button">AddComponent</button>
+          <button class="demo-ref-btn" data-open-fn="setPosition" type="button">setPosition</button>
+          <button class="demo-ref-btn" data-open-fn="setScale" type="button">setScale</button>
+          <button class="demo-ref-btn" data-open-fn="setColor" type="button">setColor</button>
+          <button class="demo-ref-btn" data-open-fn="setRotation" type="button">setRotation</button>
+          <button class="demo-ref-btn" data-open-fn="Renderer::run" type="button">Renderer::run</button>
+          <button class="demo-ref-btn" data-open-fn="Renderer::cleanup" type="button">Renderer::cleanup</button>
+        </div>
+        <div class="code-table" id="demoCodeTable"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal" id="modalCard">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <div class="modal-sub" id="modalSub"></div>
+        </div>
+        <button class="btn" id="closeModalBtn" type="button">Close</button>
+      </div>
+      <div class="code-box" id="modalSig"></div>
+      <h3>Description</h3>
+      <p id="modalDesc" style="margin: 0 0 10px; font-size: 14px;"></p>
+      <div id="modalParamsWrap">
+        <h3>Parameters &amp; Fields</h3>
+        <ul class="param-list" id="modalParams"></ul>
+      </div>
+      <h3>Usage Example</h3>
+      <div class="code-box" id="modalExample"></div>
+      <div class="modal-foot">
+        <span class="modal-sub" id="modalSource"></span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="copySigBtn" type="button">Copy Signature</button>
+          <button class="btn primary" id="copyExampleBtn" type="button">Copy Example</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <script>
+    const MODULES = [
+      {
+        id: "context",
+        title: "module: ecs:context",
+        color: "#d9383a",
+        subtitle: "Entity lifecycle, component storage & bitmask queries (ECS.h / ECS.cpp)",
+        groups: [
+          {
+            name: "Entity & Component Lifecycle",
+            items: [
+              {
+                ret: "size_t",
+                name: "GetComponentID<T>",
+                params: "()",
+                comment: "Get unique runtime component type ID (auto-assigned on first use)",
+                file: "ECS.h",
+                desc: "Assigns and caches a monotonically increasing integer ID per C++ type T using a static local counter backed by globalComponentCounter.",
+                paramDocs: [
+                  { name: "T", text: "Any C++ struct or type used as an ECS component." }
+                ],
+                example: "size_t transformId = GetComponentID<Transform>();\nsize_t customId    = GetComponentID<MyComponent>();"
+              },
+              {
+                ret: "entity",
+                name: "Context::CreateEntity",
+                params: "()",
+                comment: "Create a new entity (reuses recycled IDs from freeEntities when available)",
+                file: "ECS.h",
+                desc: "Allocates an entity ID. If freeEntities is non-empty, pops a recycled slot and marks it alive; otherwise appends a new slot to entityMasks and alive.",
+                paramDocs: [],
+                example: "Context ecs;\nentity player = ecs.CreateEntity();"
+              },
+              {
+                ret: "bool",
+                name: "Context::IsAlive",
+                params: "(entity e) const",
+                comment: "Check whether entity e is currently active and not destroyed",
+                file: "ECS.h",
+                desc: "Verifies bounds against alive and returns true if the entity slot is active.",
+                paramDocs: [
+                  { name: "e", text: "Target entity ID to test." }
+                ],
+                example: "if (ctx.IsAlive(e) && ctx.HasComponent<Model>(e)) {\n    // safe to process entity\n}"
+              },
+              {
+                ret: "void",
+                name: "destroyEntity",
+                params: "(Context& ctx, entity e)",
+                comment: "Destroy entity e, detach from parent, recursively destroy children, and recycle ID",
+                file: "ECS.cpp",
+                desc: "Detaches e from any parent via removeParent, recursively destroys all child entities in its Hierarchy, clears its component mask, marks it dead, and pushes its ID onto freeEntities.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context owning the entity." },
+                  { name: "e", text: "Entity ID to destroy." }
+                ],
+                example: "destroyEntity(ecs, parentCube); // also destroys childCube"
+              },
+              {
+                ret: "Tcomponent&",
+                name: "Context::AddComponent<Tcomponent>",
+                params: "(entity e)",
+                comment: "Attach component Tcomponent to entity e and return a reference to it",
+                file: "ECS.h",
+                desc: "Sets the component bit in entityMasks[e] and allocates/returns the slot in ComponentStorage<Tcomponent>. Note: underlying std::vector resize may invalidate prior references to the same component type.",
+                paramDocs: [
+                  { name: "Tcomponent", text: "Component struct type to attach." },
+                  { name: "e", text: "Target entity ID." }
+                ],
+                example: "auto& model = ecs.AddComponent<Model>(cube);\nmodel.indexCount = cube_index_count;"
+              },
+              {
+                ret: "Tcomponent&",
+                name: "Context::GetComponent<Tcomponent>",
+                params: "(entity e)",
+                comment: "Retrieve mutable reference to entity e's Tcomponent (asserts HasComponent)",
+                file: "ECS.h",
+                desc: "Asserts that e currently owns Tcomponent and returns a reference into ComponentStorage<Tcomponent>.",
+                paramDocs: [
+                  { name: "Tcomponent", text: "Component struct type to fetch." },
+                  { name: "e", text: "Target entity ID." }
+                ],
+                example: "auto& t = ecs.GetComponent<Transform>(cube);\nt.position = { 0.0f, 1.0f, 0.0f };"
+              },
+              {
+                ret: "bool",
+                name: "Context::HasComponent<Tcomponent>",
+                params: "(entity e)",
+                comment: "Check if entity e currently has Tcomponent attached",
+                file: "ECS.h",
+                desc: "Safely checks entityMasks bounds and returns whether the bit for Tcomponent is true.",
+                paramDocs: [
+                  { name: "Tcomponent", text: "Component struct type to check." },
+                  { name: "e", text: "Target entity ID." }
+                ],
+                example: "if (ctx.HasComponent<Transform>(e)) {\n    // read Transform\n}"
+              },
+              {
+                ret: "void",
+                name: "Context::RemoveComponent<Tcomponent>",
+                params: "(entity e)",
+                comment: "Detach Tcomponent from entity e by clearing its mask bit",
+                file: "ECS.h",
+                desc: "Clears the component bit in entityMasks[e] so HasComponent<Tcomponent>(e) returns false.",
+                paramDocs: [
+                  { name: "Tcomponent", text: "Component struct type to remove." },
+                  { name: "e", text: "Target entity ID." }
+                ],
+                example: "ecs.RemoveComponent<Model>(cube); // entity stays alive, no longer rendered"
+              },
+              {
+                ret: "ComponentStorageBase&",
+                name: "Context::GetStorage<Tcomponent>",
+                params: "()",
+                comment: "Get or lazily allocate the typed ComponentStorage<Tcomponent> vector",
+                file: "ECS.h",
+                desc: "Ensures storages is sized to hold GetComponentID<Tcomponent>() and lazily constructs ComponentStorage<Tcomponent> on first access.",
+                paramDocs: [
+                  { name: "Tcomponent", text: "Component struct type." }
+                ],
+                example: "auto& storage = ecs.GetStorage<Transform>();"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "hierarchy",
+        title: "module: ecs:hierarchy",
+        color: "#0078d4",
+        subtitle: "Intrusive doubly-linked scene graph relationships (ECS.h / ECS.cpp)",
+        groups: [
+          {
+            name: "Parent / Child / Sibling Operations",
+            items: [
+              {
+                ret: "void",
+                name: "setParent",
+                params: "(Context& ctx, entity child, entity parent)",
+                comment: "Attach child under parent (prevents cycles; detaches if parent == NULL_ENTITY)",
+                file: "ECS.cpp",
+                desc: "Guards against self-parenting and ancestor cycles, ensures Hierarchy components exist, detaches child from any previous parent, and inserts child at the head of parent's firstChild linked list.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "child", text: "Entity to reparent." },
+                  { name: "parent", text: "New parent entity, or NULL_ENTITY to make child a root." }
+                ],
+                example: "setParent(ecs, childCube, parentCube);\n// Detach later:\nsetParent(ecs, childCube, NULL_ENTITY);"
+              },
+              {
+                ret: "void",
+                name: "removeParent",
+                params: "(Context& ctx, entity child)",
+                comment: "Unlink child from its parent and stitch prevSibling / nextSibling together",
+                file: "ECS.cpp",
+                desc: "Removes child from its parent's intrusive sibling list, updating parent.firstChild if child was first, and resets child's parent/prevSibling/nextSibling to NULL_ENTITY.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "child", text: "Entity to detach from its parent." }
+                ],
+                example: "removeParent(ecs, childCube);"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "transform",
+        title: "module: ecs:transform",
+        color: "#107c10",
+        subtitle: "Position, rotation, scale editing & hierarchical matrix propagation (ECS.h / ECS.cpp)",
+        groups: [
+          {
+            name: "Transform Editing Helpers",
+            items: [
+              {
+                ret: "void",
+                name: "setPosition",
+                params: "(Context& ctx, entity e, float3 pos)",
+                comment: "Set local position of entity e and mark transform dirty",
+                file: "ECS.cpp",
+                desc: "Updates Transform::position to pos and sets dirty = true so UpdateAllTransforms rebuilds the local matrix.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Transform component." },
+                  { name: "pos", text: "New local-space position { x, y, z }." }
+                ],
+                example: "setPosition(ecs, cube, { 2.0f, 0.5f, 0.0f });"
+              },
+              {
+                ret: "void",
+                name: "translate",
+                params: "(Context& ctx, entity e, float3 delta)",
+                comment: "Offset local position of entity e by delta",
+                file: "ECS.cpp",
+                desc: "Adds delta to Transform::position and marks the transform dirty.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Transform component." },
+                  { name: "delta", text: "Translation offset { dx, dy, dz }." }
+                ],
+                example: "translate(ecs, cube, { 0.0f, 0.01f, 0.0f });"
+              },
+              {
+                ret: "void",
+                name: "setRotation",
+                params: "(Context& ctx, entity e, float3 eulerRadians)",
+                comment: "Set local Euler rotation (X, Y, Z in radians) and mark dirty",
+                file: "ECS.cpp",
+                desc: "Updates Transform::rotation in radians and sets dirty = true.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Transform component." },
+                  { name: "eulerRadians", text: "Euler angles { rx, ry, rz } in radians." }
+                ],
+                example: "setRotation(ecs, cube, { 0.0f, radiansPerFrame * float(frameIndex), 0.0f });"
+              },
+              {
+                ret: "void",
+                name: "rotate",
+                params: "(Context& ctx, entity e, float3 deltaRadians)",
+                comment: "Increment local Euler rotation of entity e by deltaRadians",
+                file: "ECS.cpp",
+                desc: "Adds deltaRadians to Transform::rotation and marks the transform dirty.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Transform component." },
+                  { name: "deltaRadians", text: "Angular delta { drx, dry, drz } in radians." }
+                ],
+                example: "rotate(ecs, cube, { 0.0f, 1.5f * dt, 0.0f });"
+              },
+              {
+                ret: "void",
+                name: "setScale",
+                params: "(Context& ctx, entity e, float3 scale)",
+                comment: "Set local scale of entity e and mark transform dirty",
+                file: "ECS.cpp",
+                desc: "Updates Transform::scale (default {1, 1, 1}) and sets dirty = true.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Transform component." },
+                  { name: "scale", text: "Local scale factors { sx, sy, sz }." }
+                ],
+                example: "setScale(ecs, cube, { 0.5f, 0.5f, 0.5f });"
+              }
+            ]
+          },
+          {
+            name: "Matrix Propagation Systems",
+            items: [
+              {
+                ret: "void",
+                name: "UpdateAllTransforms",
+                params: "(Context& ctx)",
+                comment: "Rebuild dirty local matrices and propagate world transforms from all roots",
+                file: "ECS.cpp",
+                desc: "Iterates alive root entities (those without Hierarchy or with parent == NULL_ENTITY) and invokes UpdateTransformsRecursive with an identity parent matrix.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." }
+                ],
+                example: "UpdateAllTransforms(ecs); // called automatically each frame in Renderer::run"
+              },
+              {
+                ret: "void",
+                name: "UpdateTransformsRecursive",
+                params: "(Context& ctx, entity e, const float4x4& parentWorld)",
+                comment: "Recompute local (T * R * S) if dirty, compute world = parentWorld * local, recurse children",
+                file: "ECS.cpp",
+                desc: "Updates Transform::local if dirty, computes Transform::world = parentWorld * local, and walks firstChild / nextSibling recursively.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Current entity being updated." },
+                  { name: "parentWorld", text: "Accumulated world matrix of e's parent." }
+                ],
+                example: "UpdateTransformsRecursive(ecs, rootEntity, math::identity4x4());"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "render",
+        title: "module: ecs:render",
+        color: "#8764b8",
+        subtitle: "Model rendering, color control, and Vulkan Renderer loop (ECS.cpp / main.cpp)",
+        groups: [
+          {
+            name: "Drawing & Material Helpers",
+            items: [
+              {
+                ret: "void",
+                name: "RenderModels",
+                params: "(Context& ctx, CommandBuffer* commands, BumpAllocator& frameData, const float4x4& viewProj, PSO* defaultPSO)",
+                comment: "Bind PSO, upload CubeRootArguments (vertices, MVP, color), and drawIndexed all alive Models",
+                file: "ECS.cpp",
+                desc: "Loops over alive entities with both Model and Transform, binds model.pso (or defaultPSO), allocates CubeRootArguments from frameData, writes GPU vertex pointer + viewProj * world + color, and records drawIndexed.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "commands", text: "Active Vulkan CommandBuffer inside a render pass." },
+                  { name: "frameData", text: "Per-frame BumpAllocator for CubeRootArguments." },
+                  { name: "viewProj", text: "Combined projection * view matrix." },
+                  { name: "defaultPSO", text: "Fallback pipeline state object when model.pso is null." }
+                ],
+                example: "RenderModels(ecs, commands, frameData, projection * view, defaultPSO);"
+              },
+              {
+                ret: "void",
+                name: "setColor",
+                params: "(Context& ctx, entity e, float4 color)",
+                comment: "Set RGBA tint color (0.0f..1.0f) on entity e's Model component",
+                file: "ECS.cpp",
+                desc: "Updates Model::color (RGBA normalized floats) passed to CubeShader.slang via CubeRootArguments::color.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context." },
+                  { name: "e", text: "Entity with a Model component." },
+                  { name: "color", text: "RGBA float4 { r, g, b, a } in [0.0f, 1.0f]." }
+                ],
+                example: "setColor(ecs, cube, { 0.2f, 0.8f, 1.0f, 1.0f }); // cyan"
+              }
+            ]
+          },
+          {
+            name: "Renderer Application Loop",
+            items: [
+              {
+                ret: "void",
+                name: "Renderer::init",
+                params: "()",
+                comment: "Initialize GLFW window, Vulkan device, shaders, defaultPSO, command pools, and dataHeap",
+                file: "main.cpp",
+                desc: "Sets up the window, creates the Vulkan device and graphics PSO from cube.vert.spv / cube.frag.spv, initializes timeline semaphores, command pools, and the BumpAllocator dataHeap.",
+                paramDocs: [],
+                example: "Renderer app;\napp.init();"
+              },
+              {
+                ret: "void",
+                name: "Renderer::run",
+                params: "(Context& ecs, UpdateFn&& onUpdate)",
+                comment: "Run frame loop: poll input, invoke onUpdate, UpdateAllTransforms, and RenderModels",
+                file: "main.cpp",
+                desc: "Loops until window close: polls GLFW events, runs user update callback/systems, calls UpdateAllTransforms(ecs), acquires swapchain frame, runs RenderModels, and submits/presents.",
+                paramDocs: [
+                  { name: "ecs", text: "Populated ECS Context to update and render." },
+                  { name: "onUpdate", text: "Callable (Context& ctx, uint64_t frameIndex) invoked once per frame." }
+                ],
+                example: "app.run(ecs, [&](Context& ctx, uint64_t frameIndex) {\n    SpinSystem(ctx, 1.0f / 60.0f);\n});"
+              },
+              {
+                ret: "void",
+                name: "Renderer::cleanup",
+                params: "()",
+                comment: "Wait for GPU idle and destroy Vulkan resources and GLFW window",
+                file: "main.cpp",
+                desc: "Calls waitIdle(device), destroys command pools, buffers, timeline semaphore, PSO, depth render view, device, and terminates GLFW.",
+                paramDocs: [],
+                example: "app.cleanup();"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "scene",
+        title: "module: ecs:scene",
+        color: "#ca5010",
+        subtitle: "Prebuilt scene hierarchy factory (ECS.h / ECS.cpp)",
+        groups: [
+          {
+            name: "Scene Creation",
+            items: [
+              {
+                ret: "Scene",
+                name: "createScene",
+                params: "(const GpuCpuRange<CubeVertex>& cubeVerts, const GpuCpuRange<uint16_t>& cubeInds, uint32_t cubeIndexCount)",
+                comment: "Create a sample Scene containing a root, parentCube, and offset childCube",
+                file: "ECS.cpp",
+                desc: "Constructs a Scene with a root entity, attaches a parentCube at origin, and attaches a childCube offset by {3, 0, 0} under parentCube via setParent.",
+                paramDocs: [
+                  { name: "cubeVerts", text: "Uploaded GPU/CPU vertex range for cube geometry." },
+                  { name: "cubeInds", text: "Uploaded GPU/CPU index range for cube geometry." },
+                  { name: "cubeIndexCount", text: "Number of indices in cubeInds." }
+                ],
+                example: "Scene scene = createScene(verts, inds, cube_index_count);\napp.run(scene.ctx, [&](Context& ctx, uint64_t f) {});"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "structs",
+        title: "structs & constants",
+        color: "#4f6bed",
+        subtitle: "Core types, built-in components, and GPU root arguments (ECS.h / RootPointer.h)",
+        groups: [
+          {
+            name: "Types & Constants",
+            items: [
+              {
+                ret: "using",
+                name: "entity",
+                params: "= size_t",
+                comment: "Integer entity handle indexing into Context::entityMasks and ComponentStorage",
+                file: "ECS.h",
+                desc: "Lightweight entity identifier. Valid IDs start at 0; NULL_ENTITY represents an unset link.",
+                paramDocs: [],
+                example: "entity cube = ecs.CreateEntity();"
+              },
+              {
+                ret: "constexpr entity",
+                name: "NULL_ENTITY",
+                params: "= std::numeric_limits<entity>::max()",
+                comment: "Sentinel entity ID representing no parent, child, or sibling",
+                file: "ECS.h",
+                desc: "Used throughout Hierarchy and setParent/removeParent to mark the absence of a linked entity.",
+                paramDocs: [],
+                example: "if (h.parent == NULL_ENTITY) { /* root entity */ }"
+              }
+            ]
+          },
+          {
+            name: "Components & Containers",
+            items: [
+              {
+                ret: "struct",
+                name: "Context",
+                params: "{ entityMasks, storages, alive, freeEntities }",
+                comment: "Main ECS registry storing entity bitmasks, component vectors, and free-list",
+                file: "ECS.h",
+                desc: "Holds all entity alive states, component presence bitmasks, and type-erased ComponentStorageBase pointers.",
+                paramDocs: [
+                  { name: "entityMasks", text: "std::vector<std::vector<bool>> tracking which components each entity owns." },
+                  { name: "storages", text: "std::vector<std::shared_ptr<ComponentStorageBase>> indexed by GetComponentID<T>()." },
+                  { name: "alive", text: "std::vector<bool> tracking active entity slots." },
+                  { name: "freeEntities", text: "Recycled entity IDs ready for reuse by CreateEntity()." }
+                ],
+                example: "Context ecs;\nentity e = ecs.CreateEntity();"
+              },
+              {
+                ret: "struct",
+                name: "Hierarchy",
+                params: "{ parent, firstChild, prevSibling, nextSibling }",
+                comment: "Intrusive doubly-linked scene tree component (zero heap allocations per node)",
+                file: "ECS.h",
+                desc: "Stores entity links for parent, firstChild, prevSibling, and nextSibling, all defaulting to NULL_ENTITY.",
+                paramDocs: [
+                  { name: "parent", text: "Parent entity ID or NULL_ENTITY." },
+                  { name: "firstChild", text: "Head of child linked list or NULL_ENTITY." },
+                  { name: "prevSibling", text: "Previous sibling in parent's child list." },
+                  { name: "nextSibling", text: "Next sibling in parent's child list." }
+                ],
+                example: "setParent(ecs, child, parent);"
+              },
+              {
+                ret: "struct",
+                name: "Transform",
+                params: "{ position, rotation, scale, local, world, dirty }",
+                comment: "Local TRS + cached local/world float4x4 matrices",
+                file: "ECS.h",
+                desc: "Stores editable position, Euler rotation (radians), and scale, plus local and world 4x4 matrices updated by UpdateAllTransforms.",
+                paramDocs: [
+                  { name: "position", text: "float3 local translation (default {0,0,0})." },
+                  { name: "rotation", text: "float3 Euler angles in radians (default {0,0,0})." },
+                  { name: "scale", text: "float3 local scale (default {1,1,1})." },
+                  { name: "local", text: "float4x4 local transform matrix (T * R * S)." },
+                  { name: "world", text: "float4x4 world matrix computed as parentWorld * local." },
+                  { name: "dirty", text: "bool flag triggering local matrix rebuild when true." }
+                ],
+                example: "ecs.AddComponent<Transform>(e);\nsetPosition(ecs, e, { 1.0f, 0.0f, 0.0f });"
+              },
+              {
+                ret: "struct",
+                name: "Model",
+                params: "{ vertices, indices, indexCount, indexType, pso, color }",
+                comment: "Renderable mesh GPU ranges, pipeline state, and RGBA color",
+                file: "ECS.h",
+                desc: "Holds GPU/CPU vertex and index buffer ranges, index count/type, optional PSO override, and RGBA color.",
+                paramDocs: [
+                  { name: "vertices", text: "core::GpuCpuRange<CubeVertex> vertex buffer slice." },
+                  { name: "indices", text: "core::GpuCpuRange<uint16_t> (or uint32_t) index buffer slice." },
+                  { name: "indexCount", text: "uint32_t number of indices to draw." },
+                  { name: "indexType", text: "core::IndexType (uint16_t or uint32_t)." },
+                  { name: "pso", text: "core::PSO* shader pipeline override (nullptr uses defaultPSO)." },
+                  { name: "color", text: "float4 RGBA tint color {1, 0, 1, 1}." }
+                ],
+                example: "auto& m = ecs.AddComponent<Model>(e);\nm.vertices = verts;\nm.indices = inds;\nm.indexCount = cube_index_count;"
+              },
+              {
+                ret: "struct",
+                name: "Scene",
+                params: "{ ctx, root }",
+                comment: "Convenience wrapper bundling a Context and root entity",
+                file: "ECS.h",
+                desc: "Returned by createScene() to package a populated Context with its root entity.",
+                paramDocs: [
+                  { name: "ctx", text: "ECS Context for the scene." },
+                  { name: "root", text: "Root entity ID (default NULL_ENTITY)." }
+                ],
+                example: "Scene s = createScene(verts, inds, cube_index_count);"
+              },
+              {
+                ret: "struct",
+                name: "CubeRootArguments",
+                params: "{ vertices, root_alignment_padding0[2], transform, color }",
+                comment: "GPU root argument block shared between C++ and CubeShader.slang",
+                file: "RootPointer.h",
+                desc: "Uploaded per draw call via frameData.allocate<CubeRootArguments>() and read by Slang via GPU_ROOT.",
+                paramDocs: [
+                  { name: "vertices", text: "Device pointer (CubeVertex*) to vertex buffer." },
+                  { name: "transform", text: "float4x4 MVP matrix (projection * view * world)." },
+                  { name: "color", text: "float4 RGBA color consumed by fragmentMain." }
+                ],
+                example: "*root.cpu = {\n    .vertices = model.vertices.gpu,\n    .transform = viewProj * transform.world,\n    .color = model.color\n};"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const rootEl = document.getElementById("cheatsheetRoot");
+    const pillsEl = document.getElementById("filterPills");
+    const searchInput = document.getElementById("searchInput");
+    const statsLabel = document.getElementById("statsLabel");
+    const toggleAllBtn = document.getElementById("toggleAllBtn");
+    const themeBtn = document.getElementById("themeBtn");
+
+    const modalEl = document.getElementById("detailModal");
+    const modalCard = document.getElementById("modalCard");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const modalSig = document.getElementById("modalSig");
+    const modalDesc = document.getElementById("modalDesc");
+    const modalParams = document.getElementById("modalParams");
+    const modalParamsWrap = document.getElementById("modalParamsWrap");
+    const modalExample = document.getElementById("modalExample");
+    const modalSource = document.getElementById("modalSource");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const copySigBtn = document.getElementById("copySigBtn");
+    const copyExampleBtn = document.getElementById("copyExampleBtn");
+    const toastEl = document.getElementById("toast");
+
+    let activeModule = "all";
+    let searchQuery = "";
+    const collapsedModules = new Set();
+    let currentItem = null;
+    let toastTimer = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(label);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function renderPills() {
+      const allBtn = `<button class="pill ${activeModule === "all" ? "active" : ""}" data-mod="all" type="button">all modules</button>`;
+      const modBtns = MODULES.map(m =>
+        `<button class="pill ${activeModule === m.id ? "active" : ""}" data-mod="${m.id}" type="button">` +
+        `<span class="dot" style="background:${m.color}"></span>${escapeHtml(m.id)}</button>`
+      ).join("");
+      pillsEl.innerHTML = allBtn + modBtns;
+    }
+
+    function openModal(mod, item) {
+      currentItem = item;
+      const fullSig = `${item.ret} ${item.name}${item.params};`;
+      modalCard.style.setProperty("--mod-color", mod.color);
+      modalTitle.textContent = item.name;
+      modalSub.textContent = mod.title;
+      modalSig.textContent = fullSig;
+      modalDesc.textContent = item.desc;
+      modalExample.textContent = item.example;
+      modalSource.textContent = `Defined in ${item.file}`;
+
+      if (item.paramDocs && item.paramDocs.length > 0) {
+        modalParamsWrap.style.display = "block";
+        modalParams.innerHTML = item.paramDocs.map(p =>
+          `<li><code>${escapeHtml(p.name)}</code> — ${escapeHtml(p.text)}</li>`
+        ).join("");
+      } else {
+        modalParamsWrap.style.display = "none";
+        modalParams.innerHTML = "";
+      }
+
+      modalEl.classList.add("open");
+    }
+
+    function closeModal() {
+      modalEl.classList.remove("open");
+      currentItem = null;
+    }
+
+    function render() {
+      const q = searchQuery.trim().toLowerCase();
+      let totalItems = 0;
+      let shownItems = 0;
+      const htmlParts = [];
+
+      for (const mod of MODULES) {
+        for (const g of mod.groups) totalItems += g.items.length;
+
+        if (activeModule !== "all" && activeModule !== mod.id) continue;
+
+        const filteredGroups = mod.groups.map(g => {
+          const items = g.items.filter(it => {
+            if (!q) return true;
+            return (
+              it.name.toLowerCase().includes(q) ||
+              it.ret.toLowerCase().includes(q) ||
+              it.params.toLowerCase().includes(q) ||
+              it.comment.toLowerCase().includes(q) ||
+              it.desc.toLowerCase().includes(q)
+            );
+          });
+          return { name: g.name, items };
+        }).filter(g => g.items.length > 0);
+
+        if (filteredGroups.length === 0) continue;
+
+        const modCount = filteredGroups.reduce((acc, g) => acc + g.items.length, 0);
+        shownItems += modCount;
+        const isCollapsed = !q && collapsedModules.has(mod.id);
+
+        const bodyHtml = filteredGroups.map(g => {
+          const rows = g.items.map((it, idx) => {
+            const key = `${mod.id}::${g.name}::${idx}::${it.name}`;
+            return `
+              <div class="fn-row" data-mod="${mod.id}" data-group="${escapeHtml(g.name)}" data-name="${escapeHtml(it.name)}" tabindex="0" role="button">
+                <div class="fn-sig"><span class="tok-ret">${escapeHtml(it.ret)}</span> <span class="tok-name">${escapeHtml(it.name)}</span><span class="tok-param">${escapeHtml(it.params)}</span></div>
+                <div class="fn-comment">// ${escapeHtml(it.comment)}</div>
+                <span class="fn-badge">${escapeHtml(it.file)}</span>
+              </div>
+            `;
+          }).join("");
+          return `<div class="subhead">// ${escapeHtml(g.name)}</div>${rows}`;
+        }).join("");
+
+        htmlParts.push(`
+          <section class="module-block" style="--mod-color:${mod.color}">
+            <button class="module-header" data-toggle-mod="${mod.id}" type="button" aria-expanded="${!isCollapsed}">
+              <span>${escapeHtml(mod.title)} ${isCollapsed ? "▸" : "▾"}</span>
+              <span class="module-meta">${modCount} ${modCount === 1 ? "entry" : "entries"} — ${escapeHtml(mod.subtitle)}</span>
+            </button>
+            <div class="module-body ${isCollapsed ? "collapsed" : ""}">
+              ${bodyHtml}
+            </div>
+          </section>
+        `);
+      }
+
+      if (htmlParts.length === 0) {
+        rootEl.innerHTML = `<div class="empty-state">No matching functions or structs for "${escapeHtml(searchQuery)}".</div>`;
+      } else {
+        rootEl.innerHTML = htmlParts.join("");
+      }
+
+      statsLabel.textContent = `${shownItems} / ${totalItems} items`;
+
+      const allCollapsed = MODULES.every(m => collapsedModules.has(m.id));
+      toggleAllBtn.textContent = allCollapsed ? "Expand All" : "Collapse All";
+    }
+
+    pillsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mod]");
+      if (!btn) return;
+      activeModule = btn.dataset.mod;
+      renderPills();
+      render();
+    });
+
+    rootEl.addEventListener("click", (e) => {
+      const header = e.target.closest("[data-toggle-mod]");
+      if (header) {
+        const modId = header.dataset.toggleMod;
+        if (collapsedModules.has(modId)) collapsedModules.delete(modId);
+        else collapsedModules.add(modId);
+        render();
+        return;
+      }
+
+      const row = e.target.closest(".fn-row");
+      if (row) {
+        const mod = MODULES.find(m => m.id === row.dataset.mod);
+        if (!mod) return;
+        const grp = mod.groups.find(g => g.name === row.dataset.group);
+        if (!grp) return;
+        const item = grp.items.find(i => i.name === row.dataset.name);
+        if (item) openModal(mod, item);
+      }
+    });
+
+    rootEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const row = e.target.closest(".fn-row");
+        if (row) {
+          e.preventDefault();
+          row.click();
+        }
+      }
+    });
+
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      render();
+    });
+
+    toggleAllBtn.addEventListener("click", () => {
+      const allCollapsed = MODULES.every(m => collapsedModules.has(m.id));
+      if (allCollapsed) collapsedModules.clear();
+      else MODULES.forEach(m => collapsedModules.add(m.id));
+      render();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const dark = document.body.classList.toggle("dark");
+      themeBtn.textContent = dark ? "Light Mode" : "Dark Mode";
+      try { localStorage.setItem("ecs_docs_dark", dark ? "1" : "0"); } catch (_) {}
+    });
+
+    closeModalBtn.addEventListener("click", closeModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closeModal();
+    });
+
+    copySigBtn.addEventListener("click", () => {
+      if (!currentItem) return;
+      copyText(`${currentItem.ret} ${currentItem.name}${currentItem.params};`, "Signature copied");
+    });
+
+    copyExampleBtn.addEventListener("click", () => {
+      if (!currentItem) return;
+      copyText(currentItem.example, "Example copied");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput && !modalEl.classList.contains("open")) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && modalEl.classList.contains("open")) {
+        closeModal();
+      }
+    });
+
+    try {
+      if (localStorage.getItem("ecs_docs_dark") === "0") {
+        document.body.classList.add("dark");
+        themeBtn.textContent = "Light Mode";
+      }
+    } catch (_) {}
+
+    const DEMO_LINES = [
+      { code: "int main(int argc, char** argv) {", doctest: false, ecs: false },
+      { code: "    // --- BEGIN DOCTEST SETUP (optional unit test runner) ---", doctest: true, ecs: false },
+      { code: "    doctest::Context context;                           // Create doctest runner", doctest: true, ecs: false },
+      { code: '    context.addFilter("test-case-exclude", "*math*");   // Skip math tests by default', doctest: true, ecs: false },
+      { code: '    context.setOption("abort-after", 5);                // Stop after 5 failed assertions', doctest: true, ecs: false },
+      { code: '    context.setOption("order-by", "name");              // Sort test cases alphabetically', doctest: true, ecs: false },
+      { code: "    context.applyCommandLine(argc, argv);               // Forward CLI flags to doctest", doctest: true, ecs: false },
+      { code: '    context.setOption("no-breaks", true);               // Do not break into debugger on fail', doctest: true, ecs: false },
+      { code: "    int res = context.run();                            // Execute registered tests", doctest: true, ecs: false },
+      { code: "    if (context.shouldExit()) return res;               // Exit early if --exit flag passed", doctest: true, ecs: false },
+      { code: "    // --- END DOCTEST — BEGIN ECS & RENDERER ---", doctest: true, ecs: false },
+      { code: "", doctest: false, ecs: false },
+      { code: "    if (res == 0)", doctest: false, ecs: false },
+      { code: "    {", doctest: false, ecs: false },
+      { code: "        Renderer app;                                   // Holds window, Vulkan device, PSO, and GPU heap", doctest: false, ecs: true },
+      { code: "        app.init();                                     // Creates GLFW window, Vulkan device, shaders & allocator", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        // Allocate GPU/CPU buffers from app.dataAllocator and upload cube mesh data", doctest: false, ecs: true },
+      { code: "        auto verts = app.dataAllocator->allocate<CubeVertex>(cube_vertex_count);", doctest: false, ecs: true },
+      { code: "        auto inds  = app.dataAllocator->allocate<uint16_t>(cube_index_count);", doctest: false, ecs: true },
+      { code: "        memcpy(verts.cpu, cube_vertices, sizeof(cube_vertices)); // Copy vertex positions + UVs to GPU-visible memory", doctest: false, ecs: true },
+      { code: "        memcpy(inds.cpu, cubeIndices, sizeof(cubeIndices));      // Copy triangle indices to GPU-visible memory", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        // Create ECS Context and spawn a cube entity with Transform + Model components", doctest: false, ecs: true },
+      { code: "        Context ecs;                                    // Registry storing all entities and component pools", doctest: false, ecs: true },
+      { code: "        entity cube = ecs.CreateEntity();               // Allocate a new entity handle (ID 0)", doctest: false, ecs: true },
+      { code: "        ecs.AddComponent<Transform>(cube).local = math::identity4x4(); // Attach Transform (default identity)", doctest: false, ecs: true },
+      { code: "        auto& model = ecs.AddComponent<Model>(cube);    // Attach Model component for rendering", doctest: false, ecs: true },
+      { code: "        model.vertices   = verts;                       // Point Model to uploaded vertex buffer", doctest: false, ecs: true },
+      { code: "        model.indices    = inds;                        // Point Model to uploaded index buffer", doctest: false, ecs: true },
+      { code: "        model.indexCount = cube_index_count;            // Set number of indices to draw (36)", doctest: false, ecs: true },
+      { code: "        model.pso        = app.defaultPSO;              // Use default Vulkan graphics pipeline", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        setPosition(ecs, cube, { 0.0f, 1.0f, 0.0f });   // Move cube 1 unit up in local space", doctest: false, ecs: true },
+      { code: "        setScale(ecs, cube, { 0.5f, 0.5f, 0.5f });      // Scale cube to 50% size on X, Y, Z", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        // State variables for per-frame color cycling and vertical bobbing", doctest: false, ecs: false },
+      { code: "        float x = 1.0f, y = 0.0f, z = 0.0f;             // Start RGBA color at pure red (1, 0, 0)", doctest: false, ecs: false },
+      { code: "        float ypos = 0.0f;                              // Current Y-axis height offset", doctest: false, ecs: false },
+      { code: "        int up = 0;                                     // Color cycle phase (0: R->G, 1: G->B, 2: B->R)", doctest: false, ecs: false },
+      { code: "        bool goUp = true;                               // Bobbing direction flag", doctest: false, ecs: false },
+      { code: "        setColor(ecs, cube, { x, y, z, 1.0f });         // Write initial RGBA color onto Model::color", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        // Start render loop; lambda runs every frame before UpdateAllTransforms + RenderModels", doctest: false, ecs: true },
+      { code: "        app.run(ecs, [&](Context& ctx, uint64_t frameIndex) {", doctest: false, ecs: true },
+      { code: "            setRotation(ctx, cube, { 0.0f, radiansPerFrame * float(frameIndex), 0.0f }); // Spin around Y axis", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "            // Cycle RGB channels smoothly between red -> green -> blue -> red", doctest: false, ecs: false },
+      { code: "            if (up == 0)      { x -= 0.01f; y += 0.01f; if (y >= 0.99f) { x = 0.0f; y = 1.0f; up = 1; } }", doctest: false, ecs: false },
+      { code: "            else if (up == 1) { y -= 0.01f; z += 0.01f; if (z >= 0.99f) { y = 0.0f; z = 1.0f; up = 2; } }", doctest: false, ecs: false },
+      { code: "            else if (up == 2) { z -= 0.01f; x += 0.01f; if (x >= 0.99f) { z = 0.0f; x = 1.0f; up = 0; } }", doctest: false, ecs: false },
+      { code: "            setColor(ctx, cube, { x, y, z, 1.0f });     // Push updated RGBA color to cube's Model", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "            // Oscillate Y position between 0.0 and 1.0", doctest: false, ecs: false },
+      { code: "            if (goUp) { ypos += 0.01f; if (ypos > 1.0f)  goUp = false; }", doctest: false, ecs: false },
+      { code: "            else      { ypos -= 0.01f; if (ypos <= 0.0f) goUp = true;  }", doctest: false, ecs: false },
+      { code: "            setPosition(ctx, cube, { 0.0f, ypos, 0.0f }); // Apply new Y position (marks Transform dirty)", doctest: false, ecs: true },
+      { code: "        });", doctest: false, ecs: true },
+      { code: "", doctest: false, ecs: false },
+      { code: "        app.cleanup();                                  // Wait for GPU idle and free Vulkan + GLFW resources", doctest: false, ecs: true },
+      { code: "    }", doctest: false, ecs: false },
+      { code: "    return res;", doctest: false, ecs: false },
+      { code: "}", doctest: false, ecs: false }
+    ];
+
+    const tabCheatsheet = document.getElementById("tabCheatsheet");
+    const tabDemo = document.getElementById("tabDemo");
+    const toolbarEl = document.getElementById("cheatsheetToolbar");
+    const demoPage = document.getElementById("demoPage");
+    const demoCodeTable = document.getElementById("demoCodeTable");
+    const toggleDoctestBtn = document.getElementById("toggleDoctestBtn");
+    const copyDemoBtn = document.getElementById("copyDemoBtn");
+
+    let hideDoctest = false;
+
+    function highlightCppLine(line) {
+      const idx = line.indexOf("//");
+      if (idx === -1) return escapeHtml(line);
+      const codePart = escapeHtml(line.slice(0, idx));
+      const commentPart = escapeHtml(line.slice(idx));
+      return `${codePart}<span class="lc-comment">${commentPart}</span>`;
+    }
+
+    function renderDemo() {
+      let lineNum = 0;
+      demoCodeTable.innerHTML = DEMO_LINES.map(item => {
+        const hidden = hideDoctest && item.doctest;
+        if (!hidden) lineNum++;
+        const cls = [
+          "code-line",
+          item.ecs ? "ecs-highlight" : "",
+          hidden ? "doctest-hidden" : ""
+        ].filter(Boolean).join(" ");
+        return `<div class="${cls}"><span class="ln">${hidden ? "" : lineNum}</span><span>${highlightCppLine(item.code)}</span></div>`;
+      }).join("");
+      toggleDoctestBtn.textContent = hideDoctest ? "Show Doctest Boilerplate" : "Hide Doctest Boilerplate";
+    }
+
+    function setView(view) {
+      const isDemo = view === "demo";
+      tabCheatsheet.classList.toggle("active", !isDemo);
+      tabCheatsheet.setAttribute("aria-selected", String(!isDemo));
+      tabDemo.classList.toggle("active", isDemo);
+      tabDemo.setAttribute("aria-selected", String(isDemo));
+      toolbarEl.style.display = isDemo ? "none" : "";
+      rootEl.style.display = isDemo ? "none" : "";
+      toggleAllBtn.style.display = isDemo ? "none" : "";
+      demoPage.classList.toggle("active", isDemo);
+    }
+
+    tabCheatsheet.addEventListener("click", () => setView("cheatsheet"));
+    tabDemo.addEventListener("click", () => setView("demo"));
+
+    toggleDoctestBtn.addEventListener("click", () => {
+      hideDoctest = !hideDoctest;
+      renderDemo();
+    });
+
+    copyDemoBtn.addEventListener("click", () => {
+      const text = DEMO_LINES
+        .filter(l => !(hideDoctest && l.doctest))
+        .map(l => l.code)
+        .join("\n");
+      copyText(text, "main.cpp demo copied");
+    });
+
+    demoPage.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-fn]");
+      if (!btn) return;
+      const targetName = btn.dataset.openFn;
+      for (const mod of MODULES) {
+        for (const grp of mod.groups) {
+          const item = grp.items.find(i => i.name === targetName);
+          if (item) {
+            openModal(mod, item);
+            return;
+          }
+        }
+      }
+    });
+
+    renderPills();
+    render();
+    renderDemo();
+  </script>
+</body>
+</html>
