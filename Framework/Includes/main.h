@@ -42,6 +42,7 @@ struct Renderer {
 		glfwInit();
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 		window = glfwCreateWindow(1280, 720, "Framework", nullptr, nullptr);
+		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 		glfwSetCursorPosCallback(window, mouseCallback);
 
 		device = createDevice({ .window = window, .swapchainFormat = Format::bgra8_srgb }).newDevice;
@@ -72,19 +73,42 @@ struct Renderer {
 	}
 
 	template<typename UpdateFn>
-	void run(Context& ecs, UpdateFn&& onUpdate) {
+	void run(Context& ecs, UpdateFn&& onUpdate, Camera& camera) {
 		using namespace core;
 
 		uint64_t frameIndex = 0;
+		/*
 		const float4x4 view = math::look_at_rh(
 			{ .x = 0.0f, .y = 3.0f, .z = 5.0f },
 			{ .x = 0.0f, .y = 0.0f, .z = 0.0f },
 			{ .x = 0.0f, .y = 1.0f, .z = 0.0f });
+		*/
+		// Tracks the previous frame time for delta time calculations, Default brightness
+		double lastFrame = glfwGetTime();
 
 		while (!glfwWindowShouldClose(window)) {
 			glfwPollEvents();
 			if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 				glfwSetWindowShouldClose(window, true);
+
+			// Calculates the time between frames
+			double currentFrame = glfwGetTime();
+			float deltaTime = static_cast<float>(currentFrame - lastFrame);
+			lastFrame = currentFrame;
+
+			// Keyboard input processing for camera translation
+			if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::FORWARD, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::BACKWARD, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::LEFT, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::RIGHT, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::UP, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
+				camera.processKeyboard(CameraMovement::DOWN, deltaTime);
 
 			onUpdate(ecs, frameIndex++);
 			UpdateAllTransforms(ecs);
@@ -122,6 +146,14 @@ struct Renderer {
 
 			float4x4 projection = math::perspective_rh_zo(45.0f * pi / 180.0f,
 				float(frame.extent.x) / float(frame.extent.y), 0.1f, 100.0f);
+			projection[1][1] *= -1.0f; // Corrects Vulkan's inverted Y-axis
+
+			// Gets the camera's position and viewing direction
+			glm::vec3 position = camera.getPosition();
+			glm::vec3 target = position + camera.getFront();
+			// Updates camera view at each frame
+			const float4x4 view = math::look_at_rh({ .x = position.x, .y = position.y, .z = position.z }, { .x = target.x, .y = target.y, .z = target.z },
+			{ .x = 0.0f, .y = 1.0f, .z = 0.0f });
 
 			RenderModels(ecs, commands, frameData, projection * view, defaultPSO);
 
