@@ -85,7 +85,7 @@ This allows users to interact with the rendered scene in real time.
 - 7 == Purple
 - 8 == Grey
 - 9 == Brown
-- 0 == Reset back to original color (pink)
+- 0 == Reset back RGB cycling
 
 ### Brightness controls:
 - Up arrow key = brightness up
