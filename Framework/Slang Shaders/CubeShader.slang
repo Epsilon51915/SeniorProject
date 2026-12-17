@@ -34,6 +34,6 @@ float4 fragmentMain(VertexOutput input) : SV_Target0
     //float4 texel = texture.Sample(sampler, input.uv);
     //return float4(light * float3(1.0, 0.0, 0.5), 1.0);
     light *= root.brightness;
-    return float4(light * root.modelColor.xyz, 1.0f); // Applies color changes when specified
-    //return float4(light * root.color.rgb, root.color.a); Tyler change
+    //return float4(light * root.modelColor.xyz, 1.0f); // Applies color changes when specified
+    return float4(light * root.color.rgb, root.color.a); //Tyler change
 }

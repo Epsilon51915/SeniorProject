@@ -19,6 +19,5 @@ struct CubeRootArguments
 	float4x4 transform;
     float4 color;
 	//glm::mat4 transform;
-    float4 modelColor; // Customizable model color passed to the shader
     float brightness; // Customizable brightness
 };

@@ -136,6 +136,7 @@ void RenderModels(Context& ctx, CommandBuffer* commands, BumpAllocator& frameDat
             .vertices = model.vertices.gpu,
             .transform = viewProj * transform.world,
             .color = model.color,
+            .brightness = 1.0f,
         };
 
         drawIndexed(commands, root.gpu, gpu_range(model.indices), model.indexType, model.indexCount);
