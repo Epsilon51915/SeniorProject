@@ -74,6 +74,7 @@ This allows users to interact with the rendered scene in real time.
 - D == Right
 - Spacebar == Up
 - Left control == Down.
+- R == Reset camera view.
 
 ### Color controls:
 - 1 == Red
