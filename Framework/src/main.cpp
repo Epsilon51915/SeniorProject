@@ -85,30 +85,37 @@ int main(int argc, char** argv) {
 		{
 			return 1;
 		}
-		const Mesh& mesh = loader.getMeshes().front();// Retrieve first imported mesh
+		std::cout << "Loaded Meshes: " << loader.getMeshes().size() << std::endl;
+		// const Mesh& mesh = loader.getMeshes().front();// Retrieve first imported mesh
 		std::vector<CubeVertex> modelVertices; // Uses CubeVeretx structure for compatibility with current renderer
-		modelVertices.reserve(mesh.getVertexCount()); // Preallocates memory for all imported vertices
-
-		// Converts imported vertices into the renderers format
-		for (const MeshVertex& vertex : mesh.vertices)
-		{
-			modelVertices.push_back({ .position = {.x = vertex.position.x, .y = vertex.position.y, .z = vertex.position.z, .w = 1.0f},
-			.uv = {.x = 0.0f, .y = 0.0f} }); // UV coordinates set to 0 since we have no texture pipeline implememtned
-		}
+		// modelVertices.reserve(mesh.getVertexCount()); // Preallocates memory for all imported vertices
 		std::vector<uint16_t> modelIndices; // Stores converted indices in the renderers 16-bit format (Temporary for compatibility)
-		modelIndices.reserve(mesh.getIndexCount()); // Preallocates memory for all imported indices
+		// modelIndices.reserve(mesh.getIndexCount()); // Preallocates memory for all imported indices
 
-		// Converts imported indices into the renderers format
-		for (std::uint32_t index : mesh.indices)
+		// Iterates through all the imported meshes
+		for (const Mesh& mesh : loader.getMeshes())
 		{
-			// Checks for invalid vertex references and 16-bit overflow
-			if (index >= mesh.getVertexCount() || index > std::numeric_limits<uint16_t>::max())
+			size_t vertexOffset = modelVertices.size(); // Offsets each mesh's indices 
+
+			// Offsets and Converts imported vertices into the renderers format
+			for (const MeshVertex& vertex : mesh.vertices)
 			{
-				std::cerr << "Invalid model index \n";
-				return 1;
+				modelVertices.push_back({ .position = {.x = vertex.position.x, .y = vertex.position.y, .z = vertex.position.z, .w = 1.0f},
+				.uv = {.x = 0.0f, .y = 0.0f} }); // UV coordinates set to 0 since we have no texture pipeline implememtned
 			}
-			// Converts the validated 32-bit index to 16-bit index
-			modelIndices.push_back(static_cast<uint16_t>(index));
+
+			// Converts imported indices into the renderers format
+			for (std::uint32_t index : mesh.indices)
+			{
+				// Checks for invalid vertex references and 16-bit overflow
+				if (index >= mesh.getVertexCount() || vertexOffset + index > std::numeric_limits<uint16_t>::max())
+				{
+					std::cerr << "Invalid model index \n";
+					return 1;
+				}
+				// Converts the validated 32-bit index to 16-bit index
+				modelIndices.push_back(static_cast<uint16_t>(vertexOffset + index));
+			}
 		}
 		// Rendere is the recompilation of the mainLoop(), createWindow(), and cleanup() functions.
 		Renderer app;

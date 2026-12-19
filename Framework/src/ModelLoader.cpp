@@ -3,6 +3,7 @@
 #include <assimp/Importer.hpp> // C++ Importer interface
 #include <assimp/scene.h> // Output data structure
 #include <assimp/postprocess.h> // Post processing flags
+#include <assimp/config.h> // Configuration properties
 #include "ModelLoader.h"
 
 // Loads a model with its meshes
@@ -11,6 +12,7 @@ bool ModelLoader::loadModel(const std::string& filePath)
 	meshes.clear(); // Removes previously loaded Meshes
 
 	Assimp::Importer importer; // Create the importer for manging model files
+	importer.SetPropertyBool(AI_CONFIG_PP_PTV_KEEP_HIERARCHY, true); // Preserves mesh separation during aiProcess_PreTransformVertices
 
 	const aiScene* scene = importer.ReadFile //  Pointer to an assimps scenes where it contains imported model meshes and other information
 	(

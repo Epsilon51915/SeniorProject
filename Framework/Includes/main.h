@@ -20,7 +20,7 @@
 
 constexpr float pi = 3.14159265358979323846f;
 constexpr uint64_t dataHeapSize = 1024 * 1024;
-constexpr float radiansPerFrame = 4.0f * pi / 180.0f;
+constexpr float radiansPerFrame = 0.5f * pi / 180.0f;
 
 
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
@@ -83,15 +83,16 @@ struct Renderer {
 			{ .x = 0.0f, .y = 0.0f, .z = 0.0f },
 			{ .x = 0.0f, .y = 1.0f, .z = 0.0f });
 		*/
-		// Tracks the previous frame time for delta time calculations, Default brightness
+		// Tracks the previous frame time for delta time calculations, intitial camera state
 		double lastFrame = glfwGetTime();
+		const Camera initialCamera = camera;
 
 		while (!glfwWindowShouldClose(window)) {
 			glfwPollEvents();
 			if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
 				glfwSetWindowShouldClose(window, true);
 
-			// Calculates the time between frames
+			// Calculates the time between frames, intital camera state
 			double currentFrame = glfwGetTime();
 			float deltaTime = static_cast<float>(currentFrame - lastFrame);
 			lastFrame = currentFrame;
@@ -109,6 +110,8 @@ struct Renderer {
 				camera.processKeyboard(CameraMovement::UP, deltaTime);
 			if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
 				camera.processKeyboard(CameraMovement::DOWN, deltaTime);
+			if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS)
+				camera = initialCamera;
 
 			onUpdate(ecs, frameIndex++);
 			UpdateAllTransforms(ecs);
